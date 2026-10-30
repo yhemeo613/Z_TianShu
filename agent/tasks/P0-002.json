@@ -3,9 +3,11 @@
   "title": "实现登录、刷新、登出与权限守卫骨架",
   "phase": "P0",
   "module": "identity",
-  "status": "backlog",
+  "status": "ready",
   "priority": 1,
-  "dependsOn": ["P0-001"],
+  "dependsOn": [
+    "P0-001"
+  ],
   "specRefs": [
     "docs/04-功能模块实现.md#416-组织与权限",
     "docs/02-总体架构.md#8-权限架构",

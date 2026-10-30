@@ -3,7 +3,7 @@
   "title": "初始化 Monorepo 脚手架与本地开发环境",
   "phase": "P0",
   "module": "platform",
-  "status": "ready",
+  "status": "done",
   "priority": 1,
   "dependsOn": [],
   "specRefs": [
@@ -47,7 +47,7 @@
     "pnpm --filter @tianshu/api test -- health"
   ],
   "estimate": "2d",
-  "owner": null,
+  "owner": "zcode-orchestrator",
   "attempts": 0,
-  "notes": ""
+  "notes": "评审 APPROVE（0 P0 / 0 P1）。P2 遗留：1) env DATABASE_URL/REDIS_URL 带 default，接 Prisma 时(P0-002)须改必填；2) configuration.ts 为 import 期 IIFE，接 @nestjs/config 时改惰性工厂；3) app.setup.ts 待归位 bootstrap/fastify.ts；4) 测试应归 test/e2e 子目录；5) tokens.css 三处重复待单一事实源；6) pnpm-lock.yaml 未列入工单 allow（笔误）；7) Element Plus 全量引入首包 1MB，后续按需引入。"
 }
