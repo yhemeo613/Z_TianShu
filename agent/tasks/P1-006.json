@@ -1,0 +1,46 @@
+{
+  "id": "P1-006",
+  "title": "bug 域骨架：生命周期、解决方案与激活",
+  "phase": "P1",
+  "module": "bug",
+  "status": "backlog",
+  "priority": 1,
+  "dependsOn": ["P1-004"],
+  "specRefs": [
+    "docs/04-功能模块实现.md#48-bug",
+    "docs/03-领域模型与数据设计.md#43-bug"
+  ],
+  "scope": {
+    "allow": [
+      "apps/api/src/modules/bug/**",
+      "apps/api/test/**",
+      "apps/web/src/views/bug/**",
+      "apps/web/src/api/bug.ts",
+      "apps/web/src/router/index.ts",
+      "apps/api/src/app.module.ts",
+      "packages/contracts/src/bug/**",
+      "packages/contracts/src/index.ts"
+    ],
+    "deny": [
+      "已发布迁移的修改（新增表走新迁移）",
+      "apps/api/src/modules/story/**",
+      "apps/api/src/modules/task/**",
+      "apps/api/src/modules/identity/**"
+    ]
+  },
+  "acceptance": [
+    "[api] POST /products/{id}/bugs 创建成功，编号 {productCode}-B-{seq}，状态 active",
+    "[api] 状态机 active→resolved（填方案+解决版本）→closed（验证通过）；resolved 验证不通过→active；closed 可激活",
+    "[api] 解决方案枚举十项校验（design/external/codeerror/performance/compatibility/security/duplicate/willnotfix/bydesign/notrepro）",
+    "[api] 解决时解决版本为空返回 400",
+    "[api] 创建/解决/关闭/激活写 action 审计；列表支持状态与严重程度筛选",
+    "[web] Bug 列表与详情页渲染生命周期操作"
+  ],
+  "verify": [
+    "pnpm --filter @tianshu/api test -- bug"
+  ],
+  "estimate": "1.5d",
+  "owner": null,
+  "attempts": 0,
+  "notes": "新增 bug 表迁移：合并需人工批准。状态机见 docs/03 §4.3 mermaid。与需求的关联（story_id）字段预留，story 侧展示待后续任务。"
+}

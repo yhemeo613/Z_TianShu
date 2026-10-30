@@ -1,0 +1,49 @@
+{
+  "id": "P1-003",
+  "title": "Prisma 接入与 identity 持久化（user/sequence 表 + seed）",
+  "phase": "P1",
+  "module": "platform",
+  "status": "ready",
+  "priority": 1,
+  "dependsOn": [],
+  "specRefs": [
+    "docs/03-领域模型与数据设计.md#31-组织与权限",
+    "docs/03-领域模型与数据设计.md#6-编号规则",
+    "docs/06-工程结构与规范.md#11-数据库迁移"
+  ],
+  "scope": {
+    "allow": [
+      "apps/api/prisma/**",
+      "apps/api/src/infra/**",
+      "apps/api/src/modules/identity/**",
+      "apps/api/src/config/**",
+      "apps/api/src/app.module.ts",
+      "apps/api/test/**",
+      "apps/api/package.json",
+      "infra/docker/**",
+      ".env.example"
+    ],
+    "deny": [
+      "apps/web/**",
+      "packages/**",
+      "apps/api/src/modules/product/**",
+      "apps/api/src/modules/story/**"
+    ]
+  },
+  "acceptance": [
+    "[infra] prisma migrate dev 生成 user/sequence 首个迁移并在本地 PG 应用成功",
+    "[api] 登录/用户读取走数据库：seed admin/dev（argon2 哈希落库，库中无明文）",
+    "[api] sequence 表原子自增（UPDATE RETURNING 模式），并发 50 次取号无重复",
+    "[env] DATABASE_URL 生产环境缺省时启动失败（env.schema 必填化，开发默认值保留）",
+    "[test] identity 集成测试连接 compose PG 全绿（docker compose up -d postgres）",
+    "[hygiene] 既有 auth/health e2e 不改断言语义仍全绿"
+  ],
+  "verify": [
+    "pnpm --filter @tianshu/api test -- auth",
+    "node agent/scripts/board.mjs --check"
+  ],
+  "estimate": "2d",
+  "owner": null,
+  "attempts": 0,
+  "notes": "schema 首次入库：合并必须人工批准（铁律 7）。仓储接口（UserRepositoryPort 等）保持不变，仅替换 provider 为 Prisma 实现；InMemory 实现保留为测试夹具。JWT_ACCESS_SECRET 生产必填已在 P0-002 实现，本任务补 DATABASE_URL 同等约束。"
+}

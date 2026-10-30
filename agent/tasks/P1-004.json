@@ -1,0 +1,46 @@
+{
+  "id": "P1-004",
+  "title": "product/story 持久化：核心表迁移、事务与多人评审",
+  "phase": "P1",
+  "module": "product",
+  "status": "backlog",
+  "priority": 1,
+  "dependsOn": ["P1-003"],
+  "specRefs": [
+    "docs/03-领域模型与数据设计.md#32-产品与需求",
+    "docs/04-功能模块实现.md#46-需求story--epic--requirement",
+    "docs/06-工程结构与规范.md#11-数据库迁移"
+  ],
+  "scope": {
+    "allow": [
+      "apps/api/prisma/**",
+      "apps/api/src/modules/product/**",
+      "apps/api/src/modules/story/**",
+      "apps/api/src/infra/**",
+      "apps/api/test/**",
+      "packages/contracts/src/product/**",
+      "packages/contracts/src/story/**"
+    ],
+    "deny": [
+      "apps/web/**",
+      "apps/api/src/modules/identity/**",
+      "apps/api/src/modules/task/**"
+    ]
+  },
+  "acceptance": [
+    "[infra] product/product_member/module/story/story_version/story_review 迁移生成并应用",
+    "[api] 既有 product/story 全部 e2e 不改断言语义跑真库全绿（内存夹具仅留单元测试用）",
+    "[api] story.change 两步写（update+version 快照）事务化，失败回滚不留脏数据",
+    "[api] story_review 落地：指定多人评审，全部通过才 active，任一拒绝回 draft",
+    "[api] 编号并发正确：并发创建 50 条需求编号无重复无断档（sequence 表）",
+    "[api] 乐观锁：并发更新同一需求，后提交者得到版本冲突错误"
+  ],
+  "verify": [
+    "pnpm --filter @tianshu/api test -- product",
+    "pnpm --filter @tianshu/api test -- story"
+  ],
+  "estimate": "2d",
+  "owner": null,
+  "attempts": 0,
+  "notes": "schema 变更：合并需人工批准。偿还遗留：P1-002 的多人评审、change 事务边界、乐观锁三条已知限制在本任务收口；module 表落库后 story 的 moduleId 归属校验改真查询。"
+}
