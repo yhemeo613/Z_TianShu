@@ -6,6 +6,7 @@ export interface AppConfig {
   version: string
   databaseUrl: string
   redisUrl: string
+  jwtAccessSecret: string
 }
 
 export const configuration: AppConfig = (() => {
@@ -16,5 +17,6 @@ export const configuration: AppConfig = (() => {
     version: env.APP_VERSION,
     databaseUrl: env.DATABASE_URL,
     redisUrl: env.REDIS_URL,
+    jwtAccessSecret: env.JWT_ACCESS_SECRET,
   }
 })()

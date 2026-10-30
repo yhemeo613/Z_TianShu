@@ -1,8 +1,16 @@
 import { createRouter, createWebHistory } from 'vue-router'
 
+import { setupRouterGuards } from './guards'
+
 const router = createRouter({
   history: createWebHistory(),
   routes: [
+    {
+      path: '/login',
+      name: 'login',
+      component: () => import('@/views/auth/LoginView.vue'),
+      meta: { title: '登录', public: true },
+    },
     {
       path: '/',
       component: () => import('@/layouts/DefaultLayout.vue'),
@@ -23,6 +31,8 @@ const router = createRouter({
     },
   ],
 })
+
+setupRouterGuards(router)
 
 router.afterEach((to) => {
   const title = to.meta.title as string | undefined
