@@ -21,6 +21,18 @@ const router = createRouter({
           component: () => import('@/views/dashboard/DashboardHome.vue'),
           meta: { title: '地盘' },
         },
+        {
+          path: 'products',
+          name: 'products',
+          component: () => import('@/views/product/ProductList.vue'),
+          meta: { title: '产品' },
+        },
+        {
+          path: 'products/:productId',
+          name: 'product-detail',
+          component: () => import('@/views/product/ProductDetail.vue'),
+          meta: { title: '产品详情' },
+        },
       ],
     },
     {

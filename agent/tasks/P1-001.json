@@ -3,7 +3,7 @@
   "title": "实现产品 CRUD、产品线与模块树",
   "phase": "P1",
   "module": "product",
-  "status": "ready",
+  "status": "in_progress",
   "priority": 1,
   "dependsOn": [
     "P0-002"
@@ -19,7 +19,11 @@
       "apps/web/src/views/product/ProductList.vue",
       "apps/web/src/views/product/ProductDetail.vue",
       "apps/web/src/views/product/module/**",
-      "packages/contracts/src/product/**"
+      "packages/contracts/src/product/**",
+      "apps/api/src/app.module.ts",
+      "apps/api/test/**",
+      "apps/web/src/api/product.ts",
+      "apps/web/src/router/index.ts"
     ],
     "deny": [
       "prisma/migrations/**",
@@ -41,7 +45,7 @@
     "pnpm --filter @tianshu/web test -- product"
   ],
   "estimate": "2d",
-  "owner": null,
+  "owner": "zcode-orchestrator",
   "attempts": 0,
-  "notes": ""
+  "notes": "orchestrator 范围补充（接线点）：app.module.ts 注册 ProductModule；test/** 产品 e2e；web api 层（docs/06 §3 要求页面统一走 api/ 不直接 fetch）；router/index.ts 产品路由。deny prisma/migrations 不变——本期仍为内存仓储骨架，Prisma 化另立任务（含首次迁移人工批准）。验收7：story 模块在 deny，故以产品域策略函数 assertStoryCreatable 承载关闭只读规则（P1-002 的 story 模块调用），本期以域层单测验证。 评审记账：contracts/src/index.ts barrel 导出与 web 测试文件为 verify 隐含需要的加法性改动，认可纳入本任务范围。"
 }
