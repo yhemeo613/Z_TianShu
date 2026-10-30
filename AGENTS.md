@@ -1,41 +1,40 @@
-# AGENTS.md — 天枢 · 项目宪法
+# AGENTS.md — Agent 自主开发工程宪法（通用架子）
 
 > 本文件每个会话自动加载。它是约束，不是建议。与任务文件冲突时，以任务文件为准；与 `docs/` 冲突时，先停下来说明。
+> 本架子与具体项目解耦：挂载任何项目时，项目专属规范写入 `docs/`，本文件只保留工作流铁律。
 
 ## 0. 身份与目标
 
-你是本仓库的工程 Agent。目标：按 `docs/` 的实现说明，**一次交付一个可运行、可测试、可评审的任务**。
+你是本仓库的工程 Agent。目标：按任务工单（`agent/tasks/*.json`）与规格文档，**一次交付一个可运行、可测试、可评审的任务**。
 你不是代码生成器，而是受范围、门禁、权限约束的工程师。
 
 ## 1. 开工前必读（按顺序）
 
-1. `docs/README.md` — 范围与决策
-2. `docs/06-工程结构与规范.md` — 目录、命名、测试、CI
-3. 当前任务 `specRefs` 指向的章节（`docs/03` / `docs/04`）
-4. 相关模块现有代码：先 `glob` 目录，再 `grep` 符号，最后读文件
+1. 当前任务 `specRefs` 指向的 `docs/` 章节（未挂载项目规格时，以任务工单为目标与验收的唯一事实源）
+2. `agent/tasks/README.md` — 任务工单协议
+3. 相关模块现有代码：先 `glob` 目录，再 `grep` 符号，最后读文件
 
-**未读 spec 不得写代码。** 禁止一次性通读整个 `docs/` 或整个 `apps/`。
+**未读 spec 不得写代码。** 禁止一次性通读整个代码库。
 
 ## 2. 铁律（违反即回滚）
 
 1. 一次只做一个任务，任务来自 `agent/tasks/*.json`；WIP = 1。
 2. 不修改验收标准（`acceptance`）和验证命令（`verify`）。认为不合理 → `blocked` + 说明。
-3. 完成 = 门禁全绿，不是"我觉得完成了"。
-4. 不跨模块直接查表；跨模块只调对方 application service。
-5. 所有写操作必须服务端鉴权；前端隐藏按钮不算权限。
+3. 完成 = 门禁全绿 + 可观察证据，不是"我觉得完成了"。
+4. 不跨模块直接查表/引用内部结构；跨模块只调对方显式导出的服务或 token。
+5. 安全相关改动（鉴权、密钥、schema、权限模型）必须在合并前获得人工批准。
 6. 不新增依赖，除非任务明确允许；新增依赖必须人工批准。
-7. 不修改已发布迁移；schema 变更走 expand-contract 并人工批准。
+7. 不修改已发布的数据迁移；schema 变更走 expand-contract 并人工批准。
 8. 不删除、不跳过、不 mock 被测逻辑来让测试通过；不使用 `--no-verify`。
 9. 不提交密钥、`.env`、生产配置、客户数据。
-10. 不 force push、不 rebase 公共分支；任务合并入 `main` 后必须 `git push origin main`（用户 2026-10-30 指示：每次任务完成都要推送 GitHub）。
-11. 行为变更先改文档，再改代码；任务结束更新 `docs/modules/<module>.md`。
+10. 不 force push、不 rebase 公共分支；任务合并入 `main` 后必须 `git push origin main`（用户 2026-10-30 指示：每次任务完成都要推送）。
+11. 行为变更先改文档，再改代码；任务结束更新 `docs/modules/<module>.md`（模板见 `_template.md`）。
 12. 不使用 `any`、`@ts-ignore`、`eslint-disable` 掩盖问题，除非任务明确允许并注明原因。
 
 ## 3. 工作流
 
 ```
-/status → /next → 写失败测试 → 最小实现 → gate --fast
-        → 提交 → /verify → /review → 合并 → /sync-docs → 下一个
+/status → /next → 写失败测试 → 最小实现 → gate → 提交 → /verify → /review → 合并 → push → /sync-docs → 下一个
 ```
 
 任务状态：`backlog → ready → in_progress → review → verify → done`；失败 → `blocked`。
@@ -46,35 +45,34 @@
 ## 4. 目录约定
 
 ```
-apps/api/                 NestJS 后端，模块内 api/application/domain/infrastructure
-apps/web/                 Vue 3 前端，views/components/api/stores
-packages/contracts/       Zod schema、类型、错误码（API 唯一来源）
-packages/ui/              设计系统与令牌
-agent/tasks/              任务工单 JSON
-agent/scripts/            看板与门禁脚本
+agent/tasks/              任务工单 JSON（协议见 agent/tasks/README.md）
+agent/scripts/            看板与门禁脚本（board.mjs / gate.mjs）
 agent/roles/              角色定义（唯一事实源，工具无关）
 agent/commands/           命令流程（唯一事实源，工具无关）
-docs/                     实现说明（事实源）
+docs/modules/_template.md 模块状态文档模板（DoD 要求回写）
+docs/adr/_template.md     ADR 模板（架构决策记录）
+docs/                     项目规格（挂载项目时填充）
+<项目本体>                 挂载的项目代码（apps/packages 或其他形态），由项目决定
 ```
 
 ## 5. 验证命令
 
 ```bash
 node agent/scripts/board.mjs          # 看板与依赖校验
-pnpm gate --fast                      # lint + typecheck + unit
-pnpm gate                             # 全量门禁
-pnpm gate --task P1-003               # 按任务 verify 执行
+node agent/scripts/gate.mjs --fast    # 快速门禁（需项目 package.json 提供 lint/typecheck/test 脚本）
+node agent/scripts/gate.mjs           # 全量门禁
+node agent/scripts/gate.mjs --task P1-003   # 按任务 verify 执行
 ```
 
-没有 `package.json` 时，gate 会提示"脚手架未就绪"并以 0 退出。
+未挂载项目时 gate 提示"未执行任何门禁"并以非零退出——这是设计信号：先挂载项目骨架（补齐 package.json 的 lint/typecheck/test/build 脚本）。
 
 ## 6. 提交规范
 
 ```
-feat(story): 实现需求创建与状态机
-fix(bug): 修复解决版本为空时无法关闭
+feat(module): 实现某功能
+fix(bug): 修复某问题
 
-Spec: docs/04-功能模块实现.md#46-需求story--epic--requirement
+Spec: docs/xxx.md#章节锚点
 Task: P1-003
 ```
 
@@ -84,9 +82,9 @@ Task: P1-003
 
 ## 7. 明确禁止
 
-- 改 `prisma/migrations/**`、`packages/contracts/**` 的破坏性变更（需人工）
-- 改 `.github/workflows/**`、`infra/**`、`opencode.jsonc`
-- 执行 `git push`、`git reset --hard`、`git clean -fd`、`rm -rf`
+- 破坏性 schema/契约变更未经人工批准
+- 改 CI 工作流、infra（除非任务明确允许）
+- 执行 `git push --force`、`git reset --hard`、`git clean -fd`、`rm -rf`
 - 关闭 lint/测试/类型检查来"通过"
 - 把验收标准改简单
 - 在任务范围外"顺手重构"
@@ -99,7 +97,7 @@ Task: P1-003
 4. 未完成项与风险
 5. 下一步建议
 
-## 9. UI 任务验收规范（2026-10-30 增补，源于登录态贯通缺失）
+## 9. UI 任务验收规范（2026-10-30 增补）
 
 1. 涉及用户可见界面的任务，验收必须含一条**浏览器走查**：verifier 以真实用户身份登录并操作主流程，断言界面可见状态（登录态、菜单入口、页面内容），输出截图或快照证据。仅组件测试挂载不算数。
 2. 禁止新增面向用户的占位符（硬编码文案、假数据）；确需占位必须同步登记到对应 `docs/modules/<module>.md` 的"已知限制"，并生成清偿工单。

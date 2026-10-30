@@ -1,29 +1,11 @@
 {
-  "name": "tianshu",
-  "version": "0.1.0",
+  "name": "agent-engineering-scaffold",
+  "version": "1.0.0",
   "private": true,
-  "description": "天枢（TianShu）· 研发管理平台（NestJS + Vue 3）",
-  "packageManager": "pnpm@10.30.2",
-  "engines": {
-    "node": ">=22"
-  },
+  "description": "Agent 自主开发工程架子（工具无关）：任务工单 + 门禁 + 角色与命令流程",
   "scripts": {
     "board": "node agent/scripts/board.mjs",
     "arch:check": "node agent/scripts/board.mjs --check",
-    "gate": "node agent/scripts/gate.mjs",
-    "dev": "turbo run dev",
-    "build": "turbo run build",
-    "lint": "eslint .",
-    "typecheck": "turbo run typecheck",
-    "test:unit": "turbo run test:unit",
-    "test": "pnpm run test:unit"
-  },
-  "devDependencies": {
-    "eslint": "^9.17.0",
-    "eslint-plugin-vue": "^9.32.0",
-    "globals": "^15.14.0",
-    "turbo": "^2.3.3",
-    "typescript": "^5.6.3",
-    "typescript-eslint": "^8.18.0"
+    "gate": "node agent/scripts/gate.mjs"
   }
 }

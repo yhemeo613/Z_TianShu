@@ -15,28 +15,3 @@ jobs:
           node-version: 22
       - name: 校验任务工单
         run: node agent/scripts/board.mjs --check
-
-  gate:
-    name: 质量门禁 G0-G4
-    runs-on: ubuntu-latest
-    needs: board
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: 启用 pnpm
-        run: corepack enable
-      - name: 安装依赖
-        run: pnpm install --frozen-lockfile
-      - name: 运行门禁
-        run: node agent/scripts/gate.mjs
-      - name: 上传测试报告
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: test-report
-          path: |
-            coverage/
-            playwright-report/
-          if-no-files-found: ignore

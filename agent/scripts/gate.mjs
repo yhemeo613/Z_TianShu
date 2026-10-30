@@ -98,7 +98,7 @@ if (listOnly) {
   process.exit(0)
 }
 
-console.log('天枢 · 门禁')
+console.log('工程门禁')
 console.log(`模式：${fast ? '快速（G0 + G1）' : '全量（G0–G4）'}${taskId ? ` · 任务 ${taskId}` : ''}`)
 
 let passed = 0

@@ -158,7 +158,7 @@ function main() {
     process.exit(errors.length ? 1 : 0)
   }
 
-  console.log('\n天枢 · 任务看板')
+  console.log('\n任务看板')
   console.log('─'.repeat(72))
   console.log(STATUSES.map((s) => `${s}:${byStatus[s].length}`).join('  '))
 
