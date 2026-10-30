@@ -1,0 +1,45 @@
+{
+  "id": "P1-002",
+  "title": "实现需求 CRUD、评审、变更与状态机",
+  "phase": "P1",
+  "module": "story",
+  "status": "backlog",
+  "priority": 1,
+  "dependsOn": ["P1-001"],
+  "specRefs": [
+    "docs/04-功能模块实现.md#46-需求story--epic--requirement",
+    "docs/03-领域模型与数据设计.md#41-需求-story",
+    "docs/03-领域模型与数据设计.md#6-编号规则"
+  ],
+  "scope": {
+    "allow": [
+      "apps/api/src/modules/story/**",
+      "apps/web/src/views/product/story/**",
+      "packages/contracts/src/story/**"
+    ],
+    "deny": [
+      "prisma/migrations/**",
+      "apps/api/src/modules/task/**",
+      "apps/api/src/modules/bug/**",
+      "packages/contracts/src/product/**"
+    ]
+  },
+  "acceptance": [
+    "[api] POST /products/{id}/stories 创建成功并按规则生成编号",
+    "[api] 非法状态流转返回 400 且不落库",
+    "[api] 提交评审 → 通过 → active；拒绝 → draft",
+    "[api] 变更必须填原因，生成 story_version 且版本号 +1",
+    "[api] 关闭后不可编辑，激活后恢复",
+    "[api] 已关联任务的需求删除返回业务错误，只能关闭",
+    "[api] 列表支持状态/优先级/负责人/模块筛选与树形父子，写操作有 action 审计",
+    "[web] 详情页可查看版本对比与历史时间线"
+  ],
+  "verify": [
+    "pnpm --filter @tianshu/api test -- story",
+    "pnpm --filter @tianshu/web test -- story"
+  ],
+  "estimate": "2d",
+  "owner": null,
+  "attempts": 0,
+  "notes": ""
+}

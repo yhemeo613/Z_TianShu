@@ -1,0 +1,45 @@
+{
+  "id": "P1-001",
+  "title": "实现产品 CRUD、产品线与模块树",
+  "phase": "P1",
+  "module": "product",
+  "status": "backlog",
+  "priority": 1,
+  "dependsOn": ["P0-002"],
+  "specRefs": [
+    "docs/04-功能模块实现.md#43-产品product",
+    "docs/03-领域模型与数据设计.md#32-产品与需求",
+    "docs/02-总体架构.md#8-权限架构"
+  ],
+  "scope": {
+    "allow": [
+      "apps/api/src/modules/product/**",
+      "apps/web/src/views/product/ProductList.vue",
+      "apps/web/src/views/product/ProductDetail.vue",
+      "apps/web/src/views/product/module/**",
+      "packages/contracts/src/product/**"
+    ],
+    "deny": [
+      "prisma/migrations/**",
+      "apps/api/src/modules/story/**",
+      "apps/api/src/modules/identity/**"
+    ]
+  },
+  "acceptance": [
+    "[api] POST /products 创建成功，code 重复返回 409",
+    "[api] GET /products 支持分页、状态筛选、关键词搜索",
+    "[api] 模块树支持新增、重命名、移动、删除（有子节点时拒绝）",
+    "[api] 产品成员授权后可见，未授权返回 403",
+    "[api] 创建/更新/关闭写入 action 审计",
+    "[web] 产品列表支持表格与卡片切换，详情页含模块树",
+    "[test] 产品关闭后新增需求返回业务错误"
+  ],
+  "verify": [
+    "pnpm --filter @tianshu/api test -- product",
+    "pnpm --filter @tianshu/web test -- product"
+  ],
+  "estimate": "2d",
+  "owner": null,
+  "attempts": 0,
+  "notes": ""
+}

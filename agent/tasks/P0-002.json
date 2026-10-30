@@ -1,0 +1,48 @@
+{
+  "id": "P0-002",
+  "title": "实现登录、刷新、登出与权限守卫骨架",
+  "phase": "P0",
+  "module": "identity",
+  "status": "backlog",
+  "priority": 1,
+  "dependsOn": ["P0-001"],
+  "specRefs": [
+    "docs/04-功能模块实现.md#416-组织与权限",
+    "docs/02-总体架构.md#8-权限架构",
+    "docs/03-领域模型与数据设计.md#31-组织与权限"
+  ],
+  "scope": {
+    "allow": [
+      "apps/api/src/modules/identity/**",
+      "apps/api/src/common/guards/**",
+      "apps/api/src/common/decorators/**",
+      "apps/web/src/views/auth/**",
+      "apps/web/src/stores/session.ts",
+      "apps/web/src/router/guards.ts",
+      "packages/contracts/src/auth/**"
+    ],
+    "deny": [
+      "prisma/migrations/**",
+      "apps/api/src/modules/product/**",
+      "apps/api/src/modules/story/**"
+    ]
+  },
+  "acceptance": [
+    "[api] POST /auth/login 正确账号返回 accessToken + refreshToken",
+    "[api] 错误密码返回 401，连续 5 次失败锁定 10 分钟",
+    "[api] POST /auth/refresh 轮换 Token，旧 refresh 立即失效",
+    "[api] POST /auth/logout 撤销当前会话",
+    "[api] GET /auth/menus 返回当前用户可见菜单树",
+    "[api] 登录成功/失败写入 action 审计",
+    "[web] 未登录访问受保护路由跳转登录页，登录后回到原地址",
+    "[test] 密码使用 argon2 哈希，数据库中无明文"
+  ],
+  "verify": [
+    "pnpm --filter @tianshu/api test -- auth",
+    "pnpm --filter @tianshu/web test -- auth"
+  ],
+  "estimate": "2d",
+  "owner": null,
+  "attempts": 0,
+  "notes": ""
+}
