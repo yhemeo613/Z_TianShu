@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import type { ModuleNodeView, ProductView } from '@tianshu/contracts'
 
 import { productApi } from '@/api/product'
 
 const route = useRoute()
+const router = useRouter()
 const productId = Number(route.params.productId)
 
 const product = ref<ProductView | null>(null)
@@ -125,7 +126,14 @@ onMounted(load)
 
     <el-tabs class="zt-product-detail__tabs">
       <el-tab-pane label="概况" />
-      <el-tab-pane label="需求" />
+      <el-tab-pane>
+        <template #label>
+          <RouterLink
+            :to="`/products/${productId}/stories`"
+            class="zt-product-detail__tab-link"
+          >需求</RouterLink>
+        </template>
+      </el-tab-pane>
       <el-tab-pane label="计划" />
     </el-tabs>
 
@@ -227,5 +235,12 @@ onMounted(load)
 
 .zt-module-node:hover .zt-module-node__ops {
   visibility: visible;
+}
+</style>
+
+<style scoped>
+.zt-product-detail__tab-link {
+  color: inherit;
+  text-decoration: none;
 }
 </style>

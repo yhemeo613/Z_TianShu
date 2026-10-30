@@ -1,6 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { createPinia, setActivePinia } from 'pinia'
 import { mount } from '@vue/test-utils'
 import ElementPlus from 'element-plus'
+
+beforeEach(() => setActivePinia(createPinia()))
 import { createMemoryHistory, createRouter } from 'vue-router'
 
 import DefaultLayout from '../DefaultLayout.vue'
@@ -16,7 +19,7 @@ describe('DefaultLayout', () => {
 
     const wrapper = mount(DefaultLayout, {
       global: {
-        plugins: [ElementPlus, router],
+        plugins: [ElementPlus, router, createPinia()],
         stubs: { RouterView: true, RouterLink: true },
       },
     })

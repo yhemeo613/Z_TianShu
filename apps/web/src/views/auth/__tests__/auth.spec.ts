@@ -96,6 +96,6 @@ describe('Login.vue', () => {
 
     expect(wrapper.find('input[name="account"]').exists()).toBe(true)
     expect(wrapper.find('input[name="password"]').exists()).toBe(true)
-    expect(wrapper.text()).toContain('登录')
+    expect(wrapper.text()).toContain('登 录')
   })
 })

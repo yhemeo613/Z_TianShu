@@ -1,34 +1,33 @@
 <script setup lang="ts">
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
+import { useSessionStore } from '@/stores/session'
 
 const route = useRoute()
+const router = useRouter()
+const session = useSessionStore()
+
+async function logout(): Promise<void> {
+  await session.logout()
+  await router.push('/login')
+}
 </script>
 
 <template>
   <el-container class="zt-layout">
-    <el-header
-      class="zt-layout__header"
-      height="56px"
-    >
-      <div class="zt-layout__brand">
-        天枢
-      </div>
+    <el-header class="zt-layout__header" height="56px">
+      <div class="zt-layout__brand">天枢</div>
       <div class="zt-layout__spacer" />
-      <span class="zt-layout__user">未登录</span>
+      <template v-if="session.isLoggedIn">
+        <span class="zt-layout__user">{{ session.account }}</span>
+        <el-button link @click="logout">退出</el-button>
+      </template>
+      <span v-else class="zt-layout__user">未登录</span>
     </el-header>
     <el-container class="zt-layout__body">
-      <el-aside
-        class="zt-layout__aside"
-        width="220px"
-      >
-        <el-menu
-          router
-          :default-active="route.path"
-          class="zt-layout__menu"
-        >
-          <el-menu-item index="/">
-            地盘
-          </el-menu-item>
+      <el-aside class="zt-layout__aside" width="220px">
+        <el-menu router :default-active="route.path" class="zt-layout__menu">
+          <el-menu-item index="/">地盘</el-menu-item>
+          <el-menu-item index="/products">产品</el-menu-item>
         </el-menu>
       </el-aside>
       <el-main class="zt-layout__main">

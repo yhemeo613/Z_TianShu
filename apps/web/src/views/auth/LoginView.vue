@@ -42,85 +42,118 @@ async function submit(): Promise<void> {
 </script>
 
 <template>
-  <el-card
-    class="zt-login"
-    shadow="always"
-  >
-    <template #header>
-      <div class="zt-login__title">
-        天枢 · 登录
+  <div class="zt-login-page">
+    <div class="zt-login-card">
+      <div class="zt-login-brand">
+        <div class="zt-login-logo">天</div>
+        <div>
+          <h1 class="zt-login-title">天枢</h1>
+          <p class="zt-login-subtitle">研发管理平台</p>
+        </div>
       </div>
-    </template>
 
-    <el-alert
-      v-if="errorMessage"
-      :title="errorMessage"
-      type="error"
-      show-icon
-      :closable="false"
-      class="zt-login__error"
-    />
+      <el-alert
+        v-if="errorMessage"
+        :title="errorMessage"
+        type="error"
+        show-icon
+        :closable="false"
+        class="zt-login-error"
+      />
 
-    <el-form
-      ref="formRef"
-      :model="form"
-      :rules="rules"
-      label-position="top"
-      @submit.prevent="submit"
-    >
-      <el-form-item
-        label="账号"
-        prop="account"
+      <el-form
+        ref="formRef"
+        :model="form"
+        :rules="rules"
+        label-position="top"
+        class="zt-login-form"
+        @submit.prevent="submit"
       >
-        <el-input
-          v-model="form.account"
-          name="account"
-          autocomplete="username"
-          placeholder="账号"
-        />
-      </el-form-item>
-      <el-form-item
-        label="密码"
-        prop="password"
-      >
-        <el-input
-          v-model="form.password"
-          type="password"
-          name="password"
-          autocomplete="current-password"
-          show-password
-          placeholder="密码"
-        />
-      </el-form-item>
-      <el-button
-        type="primary"
-        native-type="submit"
-        :loading="loading"
-        class="zt-login__submit"
-      >
-        登录
-      </el-button>
-    </el-form>
-  </el-card>
+        <el-form-item label="账号" prop="account">
+          <el-input v-model="form.account" name="account" autocomplete="username" placeholder="请输入账号" />
+        </el-form-item>
+        <el-form-item label="密码" prop="password">
+          <el-input
+            v-model="form.password"
+            type="password"
+            name="password"
+            autocomplete="current-password"
+            show-password
+            placeholder="请输入密码"
+          />
+        </el-form-item>
+        <el-button type="primary" native-type="submit" :loading="loading" class="zt-login-submit">登 录</el-button>
+      </el-form>
+
+      <p class="zt-login-hint">本地开发默认账号：admin / admin123</p>
+    </div>
+  </div>
 </template>
 
 <style scoped>
-.zt-login {
-  width: 360px;
+.zt-login-page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  background:
+    radial-gradient(1200px 600px at 80% -10%, rgba(255, 255, 255, 0.14), transparent 60%),
+    linear-gradient(135deg, var(--zt-color-primary) 0%, #1d4ed8 55%, #173ea8 100%);
 }
 
-.zt-login__title {
-  text-align: center;
-  font-size: 18px;
+.zt-login-card {
+  width: 400px;
+  padding: 40px 36px 24px;
+  border-radius: 12px;
+  background: var(--zt-color-bg-elevated);
+  box-shadow: 0 18px 50px rgba(15, 35, 95, 0.35);
+}
+
+.zt-login-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 28px;
+}
+
+.zt-login-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, var(--zt-color-primary), #1d4ed8);
+  color: #fff;
+  font-size: 24px;
   font-weight: 600;
-  color: var(--zt-color-primary);
 }
 
-.zt-login__error {
+.zt-login-title {
+  margin: 0;
+  font-size: 22px;
+  color: var(--zt-color-text);
+}
+
+.zt-login-subtitle {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--zt-color-text-secondary);
+}
+
+.zt-login-error {
   margin-bottom: 16px;
 }
 
-.zt-login__submit {
+.zt-login-submit {
   width: 100%;
+  margin-top: 4px;
+}
+
+.zt-login-hint {
+  margin: 18px 0 0;
+  text-align: center;
+  font-size: 12px;
+  color: var(--zt-color-text-secondary);
 }
 </style>
