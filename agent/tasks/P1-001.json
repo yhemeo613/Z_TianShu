@@ -3,9 +3,11 @@
   "title": "实现产品 CRUD、产品线与模块树",
   "phase": "P1",
   "module": "product",
-  "status": "backlog",
+  "status": "ready",
   "priority": 1,
-  "dependsOn": ["P0-002"],
+  "dependsOn": [
+    "P0-002"
+  ],
   "specRefs": [
     "docs/04-功能模块实现.md#43-产品product",
     "docs/03-领域模型与数据设计.md#32-产品与需求",
