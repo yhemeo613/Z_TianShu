@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### Fixed（P0-003 · 2026-10-30）
+
+- gate.mjs：任务 verify 命令退出码为 0 但输出含静默失败模式（如 pnpm `No projects matched`）时判 FAIL；verify 输出在门禁日志完整可见。
+
 ### Added（P0-002 · 2026-10-30）
 
 - 认证骨架：`POST /auth/login|refresh|logout`、`GET /auth/menus`；JWT access（15 分钟）+ refresh 轮换（重放撤销整个会话族）。

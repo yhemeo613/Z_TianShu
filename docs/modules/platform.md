@@ -37,7 +37,9 @@
 - `app.setup.ts` 待归位至 `bootstrap/fastify.ts`（docs/06 §2 目录约定）。
 - API 测试位于 `test/` 根，未按 `test/e2e/` 子目录组织。
 - 设计令牌 `--zt-*` 在 web/styles、ui/styles、ui/tokens.ts 三处重复，待单一事实源。
-- gate.mjs 对 `pnpm --filter <无匹配包>` 的 verify 命令按退出码 0 判通过（见 P0-003）。
+- ~~gate.mjs 对 `pnpm --filter <无匹配包>` 的 verify 命令按退出码 0 判通过~~ 已修复（P0-003）：静默失败模式判 FAIL。
+- P0-001 verify 命令的 vitest 未按 "health" 过滤而执行全量测试（多执行、方向安全），后续任务修正过滤参数。
+- gate 静默失败检测暂无自动化回归（建议后续加 `--selftest` 自检模式）。
 
 ## 6. 设计决策
 
@@ -50,3 +52,4 @@
 | 日期 | 任务 | 变更 |
 |---|---|---|
 | 2026-10-30 | P0-001 | 初始版本：Monorepo 四包、健康检查、DefaultLayout、门禁接入、compose |
+| 2026-10-30 | P0-003 | gate.mjs 任务 verify 静默失败防护（No projects matched → FAIL） |
