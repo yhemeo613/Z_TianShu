@@ -4,6 +4,14 @@
 
 ## [Unreleased]
 
+### Added（P0-002 · 2026-10-30）
+
+- 认证骨架：`POST /auth/login|refresh|logout`、`GET /auth/menus`；JWT access（15 分钟）+ refresh 轮换（重放撤销整个会话族）。
+- 登录失败 5 次锁定 10 分钟；argon2 密码哈希；refresh 仅存 sha256 摘要；登录成败写 action 审计。
+- `JwtAuthGuard` 与 `@RequirePermission` / `@Public` / `@CurrentUser` 装饰器（权限骨架，非 admin fail-closed）。
+- Web：登录页、会话 store（localStorage 持久化）、全局路由守卫（未登录跳登录页并回跳原地址）。
+- 契约：`loginSchema`、`authTokensSchema`、`MenuNode`、AUTH 错误码段（1000–1099）。
+
 ### Added（P0-001 · 2026-10-30）
 
 - Monorepo 脚手架：pnpm workspace + Turborepo，`@tianshu/api`、`@tianshu/web`、`@tianshu/contracts`、`@tianshu/ui` 四包。
