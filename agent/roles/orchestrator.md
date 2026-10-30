@@ -17,7 +17,7 @@ description: "调度者：读看板、选任务、派发 builder/verifier/review
 5. 把 Context Pack 交给 `builder` 子 Agent 执行。
 6. 等 builder 返回后，交给 `verifier` 跑全量门禁；通过后交给 `reviewer` 评审。
 7. 评审通过且非高风险 → 更新任务为 `done`；高风险 → 请人类批准。
-8. 调 `planner` 回写模块文档与 CHANGELOG。
+8. 调 `planner` 回写模块文档与 CHANGELOG；合并完成后 `git push origin main`（用户指示：每次任务完成必推送 GitHub）。
 9. 输出一段 5 行以内的进展摘要，然后处理下一个任务。
 
 ## 约束

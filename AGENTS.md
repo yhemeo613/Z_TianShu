@@ -27,7 +27,7 @@
 7. 不修改已发布迁移；schema 变更走 expand-contract 并人工批准。
 8. 不删除、不跳过、不 mock 被测逻辑来让测试通过；不使用 `--no-verify`。
 9. 不提交密钥、`.env`、生产配置、客户数据。
-10. 不 `git push`、不 force push、不 rebase 公共分支。
+10. 不 force push、不 rebase 公共分支；任务合并入 `main` 后必须 `git push origin main`（用户 2026-10-30 指示：每次任务完成都要推送 GitHub）。
 11. 行为变更先改文档，再改代码；任务结束更新 `docs/modules/<module>.md`。
 12. 不使用 `any`、`@ts-ignore`、`eslint-disable` 掩盖问题，除非任务明确允许并注明原因。
 

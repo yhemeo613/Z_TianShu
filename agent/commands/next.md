@@ -16,7 +16,7 @@ roles: orchestrator → builder → verifier → reviewer → planner
 6. 失败：回 builder 修，最多 2 次；第 3 次置 `blocked` 并写失败报告。
 7. 通过后交给 `reviewer`（`agent/roles/reviewer.md`）评审；P0/P1 问题回 builder，P2 记录到任务 notes。
 8. 评审通过：非高风险直接置 `done`；高风险（schema/权限/跨模块）请人类批准。
-9. 调 `planner`（`agent/roles/planner.md`）更新 `docs/modules/<module>.md` 与 `CHANGELOG.md`。
+9. 合并完成后执行 `git push origin main`（用户指示：每次任务完成必推送 GitHub）；调 `planner`（`agent/roles/planner.md`）更新 `docs/modules/<module>.md` 与 `CHANGELOG.md`。
 10. 输出 5 行摘要，然后停止（不要自动领取下一个，除非我说"继续"）。
 
 约束：一次只做一个任务；不扩大范围；不改验收标准；不 push。
