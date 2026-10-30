@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+### Added（P1-001 · 2026-10-30）
+
+- 产品域骨架：产品 CRUD + 关闭、模块树（四类 type 隔离、path 物化、移动环检测）、成员授权与可见性（未授权 403）。
+- 创建/更新/关闭 action 审计；关闭产品后新增需求返回 `PRODUCT_CLOSED` 业务错误（域策略）。
+- Web：产品列表（表格/卡片切换、搜索、新建）与详情页模块树管理。
+- 契约：product schema（create/update/query/module/member）与 `PRODUCT_*` BIZ 错误码。
+
 ### Fixed（P0-003 · 2026-10-30）
 
 - gate.mjs：任务 verify 命令退出码为 0 但输出含静默失败模式（如 pnpm `No projects matched`）时判 FAIL；verify 输出在门禁日志完整可见。
