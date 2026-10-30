@@ -1,0 +1,18 @@
+/* 设计令牌：CSS 变量以 --zt-* 前缀（docs/06 §5）。Web 侧 styles/tokens.css 与此同源。 */
+:root {
+  --zt-color-primary: #2b6de5;
+  --zt-color-success: #16a34a;
+  --zt-color-warning: #f59e0b;
+  --zt-color-danger: #dc2626;
+
+  --zt-color-text: #1f2329;
+  --zt-color-text-secondary: #646a73;
+  --zt-color-border: #e5e6eb;
+  --zt-color-bg-page: #f5f6f7;
+  --zt-color-bg-elevated: #ffffff;
+
+  --zt-radius-md: 6px;
+  --zt-spacing-sm: 8px;
+  --zt-spacing-md: 16px;
+  --zt-spacing-lg: 24px;
+}

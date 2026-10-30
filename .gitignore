@@ -41,3 +41,6 @@ $RECYCLE.BIN/
 .idea/
 .vscode/
 !.vscode/extensions.json
+
+# Playwright MCP 快照产物
+.playwright-mcp/
