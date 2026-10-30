@@ -3,7 +3,7 @@
   "title": "加固 gate.mjs：verify 命令静默失败与产物误入库防护",
   "phase": "P0",
   "module": "platform",
-  "status": "ready",
+  "status": "done",
   "priority": 2,
   "dependsOn": [],
   "specRefs": [
@@ -32,7 +32,7 @@
     "pnpm gate --fast"
   ],
   "estimate": "0.5d",
-  "owner": null,
+  "owner": "zcode-orchestrator",
   "attempts": 0,
-  "notes": "来源：P0-001 执行中发现 pnpm --filter 指向不存在包时退出码为 0，gate 将其计为通过（验证命令空跑）；另发现 .playwright-mcp/ 浏览器快照产物一度误入提交。修复后此类静默失败应显式 FAIL。"
+  "notes": "评审 APPROVE(0 P0/0 P1)。P2 遗留:SILENT_FAIL_PATTERNS 扩展需论证误伤面;capture 无实时流式输出;验收1无自动化回归(建议 --selftest)。另观察:P0-001 verify 的 vitest 未按 health 过滤而跑全量(多执行方向安全),后续任务修正过滤参数。"
 }

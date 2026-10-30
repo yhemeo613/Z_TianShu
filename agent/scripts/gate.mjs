@@ -47,32 +47,47 @@ const STEPS = [
 
 const SKIP_IN_FAST = new Set(['test:integration', 'build'])
 
+/** 退出码为 0 但实际没干活的命令——门禁按失败处理（P0-003）。 */
+const SILENT_FAIL_PATTERNS = [
+  { name: 'pnpm 无匹配项目（--filter 落空）', regex: /No projects matched/i },
+]
+
 function resolveScript(step) {
   if (scripts[step.script]) return step.script
   if (step.fallback && scripts[step.fallback]) return step.fallback
   return null
 }
 
-function run(label, command) {
+function run(label, command, opts = {}) {
   const started = Date.now()
   console.log(`\n▶ ${label}`)
   console.log(`  $ ${command}`)
 
   const result = spawnSync(command, {
     cwd: ROOT,
-    stdio: 'inherit',
+    stdio: opts.capture ? ['ignore', 'pipe', 'pipe'] : 'inherit',
     shell: true,
     env: process.env,
   })
+  const output = opts.capture ? `${result.stdout ?? ''}${result.stderr ?? ''}` : ''
+  if (opts.capture) process.stdout.write(output)
 
   const seconds = ((Date.now() - started) / 1000).toFixed(1)
-  const ok = result.status === 0
 
   if (result.error) {
     console.log(`✖ ${label} 无法执行：${result.error.message}（${seconds}s）`)
     return false
   }
 
+  if (result.status === 0 && opts.detectSilentFail) {
+    const hit = SILENT_FAIL_PATTERNS.find((p) => p.regex.test(output))
+    if (hit) {
+      console.log(`❌ ${label}（退出码 0 但疑似静默失败：${hit.name}，${seconds}s）`)
+      return false
+    }
+  }
+
+  const ok = result.status === 0
   console.log(ok ? `✅ ${label}（${seconds}s）` : `❌ ${label}（退出码 ${result.status}，${seconds}s）`)
   return ok
 }
@@ -125,7 +140,7 @@ if (taskId && failed === 0) {
         skipped++
         continue
       }
-      if (!run(`task ${task.id}`, command)) {
+      if (!run(`task ${task.id}`, command, { capture: true, detectSilentFail: true })) {
         failed++
         break
       }
