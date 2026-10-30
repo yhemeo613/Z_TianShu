@@ -3,9 +3,11 @@
   "title": "实现需求 CRUD、评审、变更与状态机",
   "phase": "P1",
   "module": "story",
-  "status": "backlog",
+  "status": "in_progress",
   "priority": 1,
-  "dependsOn": ["P1-001"],
+  "dependsOn": [
+    "P1-001"
+  ],
   "specRefs": [
     "docs/04-功能模块实现.md#46-需求story--epic--requirement",
     "docs/03-领域模型与数据设计.md#41-需求-story",
@@ -15,7 +17,11 @@
     "allow": [
       "apps/api/src/modules/story/**",
       "apps/web/src/views/product/story/**",
-      "packages/contracts/src/story/**"
+      "packages/contracts/src/story/**",
+      "apps/api/src/app.module.ts",
+      "apps/api/test/**",
+      "apps/web/src/api/story.ts",
+      "apps/web/src/router/index.ts"
     ],
     "deny": [
       "prisma/migrations/**",
@@ -39,7 +45,7 @@
     "pnpm --filter @tianshu/web test -- story"
   ],
   "estimate": "2d",
-  "owner": null,
+  "owner": "zcode-orchestrator",
   "attempts": 0,
-  "notes": ""
+  "notes": "orchestrator 范围补充（接线点）：app.module.ts 注册 StoryModule；test/** story e2e；web api 层与路由。跨模块说明：story 注入 product 导出的 PRODUCT_REPO/PRODUCT_MEMBER_REPO token，并复用产品域导出的纯策略函数 assertStoryCreatable/assertCanView（product 模块不在本任务 allow 无法改动，未导出 application service；Prisma 化任务把策略提升为产品域 application 能力）。编号 {productCode}-S-{seq} 内存序列。验收6：task 模块在 deny，删除限制以域策略 assertDeletable 承载（含 taskCount>0 用例），后续任务模块接线。 评审记账：contracts/src/index.ts barrel 导出为契约发布的必要加法，认可纳入范围。P2 遗留：评审记录未持久化(单次 review 即流转,多人评审待 Prisma 化)；change 两步写无事务边界；空 patch 也 +1 版本；active 状态 PATCH 直改字段不生成快照（设计留白,待文档明确）；HAS_TASKS 的 409 HTTP 断言待 task 模块接入。"
 }

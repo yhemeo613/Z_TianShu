@@ -33,6 +33,18 @@ const router = createRouter({
           component: () => import('@/views/product/ProductDetail.vue'),
           meta: { title: '产品详情' },
         },
+        {
+          path: 'products/:productId/stories',
+          name: 'story-list',
+          component: () => import('@/views/product/story/StoryList.vue'),
+          meta: { title: '需求列表' },
+        },
+        {
+          path: 'stories/:storyId',
+          name: 'story-detail',
+          component: () => import('@/views/product/story/StoryDetail.vue'),
+          meta: { title: '需求详情' },
+        },
       ],
     },
     {
