@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import type { ModuleNodeView, ProductView } from '@tianshu/contracts'
 
 import { productApi } from '@/api/product'
 
 const route = useRoute()
-const router = useRouter()
 const productId = Number(route.params.productId)
 
 const product = ref<ProductView | null>(null)
