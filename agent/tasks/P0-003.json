@@ -3,7 +3,7 @@
   "title": "加固 gate.mjs：verify 命令静默失败与产物误入库防护",
   "phase": "P0",
   "module": "platform",
-  "status": "backlog",
+  "status": "ready",
   "priority": 2,
   "dependsOn": [],
   "specRefs": [

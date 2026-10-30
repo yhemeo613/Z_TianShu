@@ -3,7 +3,7 @@
   "title": "实现登录、刷新、登出与权限守卫骨架",
   "phase": "P0",
   "module": "identity",
-  "status": "in_progress",
+  "status": "done",
   "priority": 1,
   "dependsOn": [
     "P0-001"
@@ -51,5 +51,5 @@
   "estimate": "2d",
   "owner": "zcode-orchestrator",
   "attempts": 0,
-  "notes": "orchestrator 范围补充（接线点，验收必需）：app.module.ts 注册 IdentityModule、env.schema.ts 增加 JWT 密钥、router/index.ts 挂 login 路由与守卫、contracts/index.ts re-export。deny prisma/migrations 不变，本期用内存仓储骨架。粒度说明：验收含 API+Web 垂直切片，文件数将超 8 个红线，已记录。 补充：configuration.ts 随 env.schema 暴露 jwtAccessSecret。 评审 REQUEST_CHANGES→已修复(P1-2 生产 JWT 密钥 refine；顺带:过期/无效区分、重放撤销会话族、死代码清理、锁定窗口断言)。P1-1 待人工批准:新增依赖 @nestjs/jwt、@node-rs/argon2(均为验收必需,无 postinstall)。P2 遗留(随后续任务):dummy-hash 抹平时序;Prisma 时锁定改原子 UPDATE;web localStorage 明文 token(后续 httpOnly cookie);401 文案区分锁定;web 接 /auth/refresh 联动;测试未覆盖 LoginView.submit 真实跳转。"
+  "notes": "orchestrator 范围补充（接线点，验收必需）：app.module.ts 注册 IdentityModule、env.schema.ts 增加 JWT 密钥、router/index.ts 挂 login 路由与守卫、contracts/index.ts re-export。deny prisma/migrations 不变，本期用内存仓储骨架。粒度说明：验收含 API+Web 垂直切片，文件数将超 8 个红线，已记录。 补充：configuration.ts 随 env.schema 暴露 jwtAccessSecret。 评审 REQUEST_CHANGES→已修复(P1-2 生产 JWT 密钥 refine；顺带:过期/无效区分、重放撤销会话族、死代码清理、锁定窗口断言)。P1-1 待人工批准:新增依赖 @nestjs/jwt、@node-rs/argon2(均为验收必需,无 postinstall)。P2 遗留(随后续任务):dummy-hash 抹平时序;Prisma 时锁定改原子 UPDATE;web localStorage 明文 token(后续 httpOnly cookie);401 文案区分锁定;web 接 /auth/refresh 联动;测试未覆盖 LoginView.submit 真实跳转。 【人工批准 2026-10-30】：新增依赖 @nestjs/jwt、@node-rs/argon2（+workspace 链接）与权限模块合并，均由用户批准。"
 }
