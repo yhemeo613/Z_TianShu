@@ -1,0 +1,38 @@
+{
+  "id": "P0-003",
+  "title": "加固 gate.mjs：verify 命令静默失败与产物误入库防护",
+  "phase": "P0",
+  "module": "platform",
+  "status": "backlog",
+  "priority": 2,
+  "dependsOn": [],
+  "specRefs": [
+    "docs/08-Agent自主开发体系.md",
+    "docs/06-工程结构与规范.md#7-cicd"
+  ],
+  "scope": {
+    "allow": [
+      "agent/scripts/gate.mjs",
+      ".gitignore"
+    ],
+    "deny": [
+      "docs/**",
+      "agent/tasks/**",
+      "apps/**",
+      "packages/**"
+    ]
+  },
+  "acceptance": [
+    "[gate] verify 命令输出包含 'No projects matched' 时门禁判 FAIL 而非 PASS",
+    "[gate] pnpm gate --task P0-001 在健康测试真实执行的前提下 PASS",
+    "[hygiene] .playwright-mcp/ 等本地产物目录被 .gitignore 覆盖，git status 干净"
+  ],
+  "verify": [
+    "node agent/scripts/board.mjs --check",
+    "pnpm gate --fast"
+  ],
+  "estimate": "0.5d",
+  "owner": null,
+  "attempts": 0,
+  "notes": "来源：P0-001 执行中发现 pnpm --filter 指向不存在包时退出码为 0，gate 将其计为通过（验证命令空跑）；另发现 .playwright-mcp/ 浏览器快照产物一度误入提交。修复后此类静默失败应显式 FAIL。"
+}
