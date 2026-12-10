@@ -1,11 +1,5 @@
 services:
-  redis:
-    image: redis:7-alpine
-    container_name: hft-redis
-    restart: unless-stopped
-    ports:
-      - "127.0.0.1:6380:6379"   # 宿主机 6379 已被你原有 redis 占用，本系统用 6380
-    command: redis-server --save 60 1 --loglevel warning
+  # Redis 使用宿主机已有的真实 Redis (127.0.0.1:6379)，不再额外起容器
 
   clickhouse:
     image: clickhouse/clickhouse-server:24-alpine

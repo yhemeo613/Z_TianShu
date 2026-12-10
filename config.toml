@@ -13,8 +13,8 @@ equity_currency = "USDT"
 
 [redis]
 host = "127.0.0.1"
-port = 6380
-db = 0
+port = 6379   # 使用宿主机真实 Redis
+db = 1        # 独立 db，与你原有数据隔离
 
 [metrics]
 enabled = true
