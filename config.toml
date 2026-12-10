@@ -21,8 +21,8 @@ enabled = true
 port = 9100
 
 [notify]
-telegram_token = ""           # 留空 = 关闭；填 BotFather token
-telegram_chat_id = ""
+telegram_token = "9048545158:AAFsdEYb83BhNtlezOg49NdVbVels37xkiM"
+telegram_chat_id = "5607753637"
 
 [parquet]
 enabled = true
