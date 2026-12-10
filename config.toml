@@ -1,0 +1,30 @@
+# OKX 引擎统一配置（策略/风控/旁路组件）
+[strategy]
+instrument_id = "BTC-USDT-SWAP.OKX"
+order_size = 0.01
+spread_ratio = 0.0005
+requote_threshold = 0.0002
+max_position = 0.05
+
+[risk]
+max_drawdown_pct = 1.0        # 当日回撤 1% 熔断
+max_actions_per_sec = 4       # 挂/撤单令牌桶
+equity_currency = "USDT"
+
+[redis]
+host = "127.0.0.1"
+port = 6380
+db = 0
+
+[metrics]
+enabled = true
+port = 9100
+
+[notify]
+telegram_token = ""           # 留空 = 关闭；填 BotFather token
+telegram_chat_id = ""
+
+[parquet]
+enabled = true
+flush_secs = 5
+root = "data"
