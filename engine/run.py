@@ -1,8 +1,7 @@
 """
-OKX USDT 永续做市引擎入口。
-一键切换模拟盘 / 实盘：
-  python run.py --env demo                       # 模拟盘
-  python run.py --env live --size 0.0005         # 实盘（需输入 YES 确认）
+OKX USDT 永续做市引擎入口（全组件装配）。
+  python engine/run.py --env demo --duration 60
+  python engine/run.py --env live --size 0.005    # 实盘需输入 YES
 """
 import argparse
 import os
@@ -10,15 +9,16 @@ import sys
 import tomllib
 from pathlib import Path
 
-PROFILE_FILE = Path(__file__).parent / "profiles.toml"
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 
 ENV_MAP = {"demo": "DEMO", "live": "LIVE"}
 
 
 def load_profile(env: str) -> dict:
-    with open(PROFILE_FILE, "rb") as f:
+    with open(ROOT / "profiles.toml", "rb") as f:
         data = tomllib.load(f)
-    profiles = data.get("profiles", data)  # 支持 [profiles.demo] 或 [demo] 两种写法
+    profiles = data.get("profiles", data)
     if env not in profiles:
         sys.exit(f"profiles.toml 中没有 [{env}] 档")
     return profiles[env]
@@ -26,18 +26,32 @@ def load_profile(env: str) -> dict:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="OKX USDT 永续做市引擎")
-    parser.add_argument("--env", choices=["demo", "live"], default="demo", help="运行环境")
-    parser.add_argument("--pair", default="BTC-USDT-SWAP", help="合约（如 BTC-USDT-SWAP / ETH-USDT-SWAP）")
-    parser.add_argument("--size", type=float, default=0.001, help="每档下单量（币数量）")
-    parser.add_argument("--spread", type=float, default=0.0005, help="挂单价差比例")
-    parser.add_argument("--max-position", type=float, default=0.01, help="单边净持仓上限（币数量）")
-    parser.add_argument("--duration", type=int, default=0, help="自动运行秒数（0=手动回车停止）")
-    parser.add_argument("--proxy", default="http://127.0.0.1:7890", help="HTTP 代理（留空则不用代理）")
+    parser.add_argument("--env", choices=["demo", "live"], default="demo")
+    parser.add_argument("--pair", default=None, help="默认读 config.toml")
+    parser.add_argument("--size", type=float, default=None)
+    parser.add_argument("--spread", type=float, default=None)
+    parser.add_argument("--max-position", type=float, default=None)
+    parser.add_argument("--duration", type=int, default=0, help="秒；0=Ctrl+C 停止")
+    parser.add_argument("--proxy", default="http://127.0.0.1:7890")
+    parser.add_argument("--config", default=str(ROOT / "config.toml"))
     args = parser.parse_args()
 
-    profile = load_profile(args.env)
+    from engine.config import load_config
 
-    # 凭证经环境变量传给 adapter；代理供 Rust 内核 reqwest 使用
+    profile = load_profile(args.env)
+    cfg = load_config(args.config)
+    strat_cfg = cfg["strategy"]
+    risk_cfg = cfg["risk"]
+    redis_cfg = cfg["redis"]
+    metrics_cfg = cfg["metrics"]
+    notify_cfg = cfg["notify"]
+    parquet_cfg = cfg["parquet"]
+
+    pair = args.pair or strat_cfg["instrument_id"]
+    size = args.size if args.size is not None else strat_cfg["order_size"]
+    spread = args.spread if args.spread is not None else strat_cfg["spread_ratio"]
+    max_pos = args.max_position if args.max_position is not None else strat_cfg["max_position"]
+
     os.environ["OKX_API_KEY"] = profile["api_key"]
     os.environ["OKX_API_SECRET"] = profile["secret_key"]
     os.environ["OKX_API_PASSPHRASE"] = profile["passphrase"]
@@ -47,13 +61,11 @@ def main() -> None:
 
     if args.env == "live":
         print("=" * 60)
-        print(f"⚠️  实盘模式！合约={args.pair} 单量={args.size} 价差={args.spread}")
-        print("    确认实盘 key 已绑定 IP 白名单、已关闭提币权限")
+        print(f"⚠️  实盘模式！合约={pair} 单量={size} 价差={spread} 回撤熔断={risk_cfg['max_drawdown_pct']}%")
         print("=" * 60)
         if input("输入 YES 确认启动实盘交易: ") != "YES":
             return print("已取消")
 
-    # 延迟导入：确保环境变量先就位
     from nautilus_trader.adapters.okx import (
         OKXDataClientConfig,
         OKXExecClientConfig,
@@ -61,61 +73,104 @@ def main() -> None:
         OKXLiveExecClientFactory,
     )
     from nautilus_trader.config import InstrumentProviderConfig, TradingNodeConfig
-    from nautilus_trader.live.node import TradingNode
     from nautilus_trader.core.nautilus_pyo3.okx import (
         OKXContractType,
         OKXEnvironment,
         OKXInstrumentType,
     )
+    from nautilus_trader.live.node import TradingNode
 
-    from market_maker import UsdtSwapMarketMaker, UsdtSwapMarketMakerConfig
+    from engine.metrics import Metrics
+    from engine.notify import Notifier
+    from engine.risk.guards import DrawdownGuard, DrawdownGuardConfig, RateGuard
+    from engine.sinks.parquet_sink import ParquetSink, ParquetSinkConfig
+    from engine.sinks.redis_sink import RedisSink, RedisSinkConfig
+    from engine.strategies.market_maker import (
+        UsdtSwapMarketMaker,
+        UsdtSwapMarketMakerConfig,
+    )
 
+    trader_id = f"OKX-{args.env.upper()}-001"
     env = OKXEnvironment.DEMO if args.env == "demo" else OKXEnvironment.LIVE
-    print(f"环境: {args.env} | 合约: {args.pair} | 每档: {args.size} | 价差: {args.spread}")
+    print(f"环境: {args.env} | 合约: {pair} | 每档: {size} | 价差: {spread} | 熔断: {risk_cfg['max_drawdown_pct']}%")
 
+    # ---------- 旁路组件（先于交易启动） ----------
+    metrics = Metrics(enabled=metrics_cfg["enabled"], port=metrics_cfg["port"])
+    metrics.start()
+    notifier = Notifier(notify_cfg["telegram_token"], notify_cfg["telegram_chat_id"])
+
+    rate_guard = RateGuard(risk_cfg["max_actions_per_sec"])
+    drawdown = DrawdownGuard(DrawdownGuardConfig(
+        component_id="DrawdownGuard",
+        equity_currency=risk_cfg["equity_currency"],
+        max_drawdown_pct=risk_cfg["max_drawdown_pct"],
+    ))
+
+    redis_sink = RedisSink(RedisSinkConfig(
+        component_id="RedisSink",
+        host=redis_cfg["host"], port=redis_cfg["port"], db=redis_cfg["db"],
+        trader_id=trader_id,
+    ))
+    parquet_sink = ParquetSink(ParquetSinkConfig(
+        component_id="ParquetSink",
+        root=parquet_cfg["root"], flush_secs=parquet_cfg["flush_secs"],
+        trader_id=trader_id,
+    ))
+
+    # ---------- 交易节点 ----------
     common = dict(
         environment=env,
         api_key=profile["api_key"],
         api_secret=profile["secret_key"],
         api_passphrase=profile["passphrase"],
-        instrument_types=(OKXInstrumentType.SWAP,),      # 元组，缓存键要求可哈希
+        instrument_types=(OKXInstrumentType.SWAP,),
         contract_types=(OKXContractType.LINEAR,),
-        instrument_provider=InstrumentProviderConfig(load_ids=(args.pair + ".OKX",)),
+        instrument_provider=InstrumentProviderConfig(load_ids=(pair + ".OKX",)),
         proxy_url=args.proxy or None,
     )
 
     node_config = TradingNodeConfig(
-        trader_id=f"OKX-{args.env.upper()}-001",
-        data_clients={
-            "OKX": OKXDataClientConfig(**common),
-        },
-        exec_clients={
-            "OKX": OKXExecClientConfig(**common),
-        },
+        trader_id=trader_id,
+        data_clients={"OKX": OKXDataClientConfig(**common)},
+        exec_clients={"OKX": OKXExecClientConfig(**common)},
         timeout_connection=60.0,
     )
 
     node = TradingNode(config=node_config)
     node.add_data_client_factory("OKX", OKXLiveDataClientFactory)
     node.add_exec_client_factory("OKX", OKXLiveExecClientFactory)
+
     strategy = UsdtSwapMarketMaker(config=UsdtSwapMarketMakerConfig(
-        instrument_id=args.pair + ".OKX",
-        order_size=args.size,
-        spread_ratio=args.spread,
-        max_position=args.max_position,
+        instrument_id=pair + ".OKX",
+        order_size=size,
+        spread_ratio=spread,
+        max_position=max_pos,
     ))
+    strategy.rate_guard = rate_guard
+    strategy.metrics = metrics
+    strategy.notifier = notifier
+
     node.trader.add_strategy(strategy)
+    node.trader.add_actor(drawdown)
+    node.trader.add_actor(redis_sink)
+    node.trader.add_actor(parquet_sink)
     node.build()
+
+    # 回撤熔断响应：停止全部策略并撤单
+    node.msgbus.subscribe(topic="risk.halt", handler=lambda msg: (
+        notifier.send("⛔ 回撤熔断", str(msg)),
+        node.trader.stop(),
+    ))
 
     try:
         if args.duration > 0:
             print(f"运行 {args.duration} 秒后自动停止...")
-            node.run()          # 阻塞式启动
+            node.run()
             import time
             time.sleep(args.duration)
             node.stop()
         else:
-            node.run()          # 阻塞式运行，Ctrl+C 停止
+            node.run()
     except KeyboardInterrupt:
         print("收到 Ctrl+C，停止...")
     finally:
