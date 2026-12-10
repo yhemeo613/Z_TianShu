@@ -1,0 +1,13 @@
+global:
+  scrape_interval: 5s
+
+scrape_configs:
+  # 交易引擎的指标（策略进程暴露）
+  - job_name: "okx-engine"
+    static_configs:
+      # Windows 宿主机上的策略进程；Docker 内访问宿主机用 host.docker.internal
+      - targets: ["host.docker.internal:9100"]
+
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["localhost:9090"]

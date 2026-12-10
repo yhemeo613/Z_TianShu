@@ -1,11 +1,14 @@
 {
-  "name": "agent-engineering-scaffold",
-  "version": "1.0.0",
+  "name": "okx-engine",
+  "version": "0.1.0",
   "private": true,
-  "description": "Agent 自主开发工程架子（工具无关）：任务工单 + 门禁 + 角色与命令流程",
+  "description": "OKX USDT 永续高频做市引擎（NautilusTrader）",
   "scripts": {
-    "board": "node agent/scripts/board.mjs",
-    "arch:check": "node agent/scripts/board.mjs --check",
-    "gate": "node agent/scripts/gate.mjs"
+    "lint": "flake8 engine tests --max-line-length=120 --extend-ignore=W503,E501",
+    "typecheck": "python -m compileall -q engine",
+    "test:unit": "python -m pytest tests/unit -q",
+    "test:integration": "python -m pytest tests/integration -q",
+    "build": "python -m compileall -q engine",
+    "run:demo": "python engine/run.py --env demo --duration 60 --size 0.01 --max-position 0.05"
   }
 }

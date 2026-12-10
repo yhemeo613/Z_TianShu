@@ -1,0 +1,56 @@
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: hft-redis
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:6380:6379"   # 宿主机 6379 已被你原有 redis 占用，本系统用 6380
+    command: redis-server --save 60 1 --loglevel warning
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:24-alpine
+    container_name: hft-clickhouse
+    restart: unless-stopped
+    ulimits:
+      nofile:
+        soft: 262144
+        hard: 262144
+    environment:
+      - CLICKHOUSE_DB=hft
+      - CLICKHOUSE_USER=hbot
+      - CLICKHOUSE_PASSWORD=hft-secret-2026
+    volumes:
+      - clickhouse-data:/var/lib/clickhouse
+    ports:
+      - "127.0.0.1:8123:8123"   # HTTP
+    deploy:
+      resources:
+        limits:
+          memory: 1500M
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: hft-prometheus
+    restart: unless-stopped
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: hft-grafana
+    restart: unless-stopped
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=hft-admin-2026
+      - GF_AUTH_ANONYMOUS_ENABLED=true
+    volumes:
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "3000:3000"
+
+volumes:
+  clickhouse-data:
+  prometheus-data:
+  grafana-data:

@@ -1,46 +1,4 @@
-# 依赖
-node_modules/
-.pnpm-store/
-
-# 构建产物
-dist/
-build/
-.output/
-.angular/
-.next/
-
-# 缓存
-.turbo/
-.vite/
-.eslintcache
-*.tsbuildinfo
-
-# 测试产物
-coverage/
-playwright-report/
-test-results/
-
-# Agent 工作树（每个任务一个，不入库）
-.worktrees/
-
-# 环境与密钥（.env.example 必须入库）
-.env
-.env.*
-!.env.example
-
-# 日志
+profiles.toml
+__pycache__/
 *.log
-logs/
-
-# 操作系统
-.DS_Store
-Thumbs.db
-$RECYCLE.BIN/
-
-# 编辑器
-.idea/
-.vscode/
-!.vscode/extensions.json
-
-# Playwright MCP 快照产物
-.playwright-mcp/
+.venv/
