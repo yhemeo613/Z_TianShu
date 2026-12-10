@@ -1,4 +1,4 @@
-﻿"""P1-001 config 鍔犺浇鍗曟祴"""
+"""P1-001 config 加载单测"""
 from engine.config import DEFAULTS, load_config
 
 
