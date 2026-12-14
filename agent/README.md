@@ -4,7 +4,7 @@
 
 ```
 agent/
-├─ tasks/       任务工单 JSON（协议见 tasks/README.md）
+├─ tasks/       任务工单 JSON（协议 README.md · 模板 TEMPLATE.md）
 ├─ scripts/     board.mjs 看板 · gate.mjs 门禁（纯 Node，任何工具可用 Bash 调用）
 ├─ roles/       5 个角色定义：orchestrator / builder / verifier / reviewer / planner
 └─ commands/    5 个命令流程：status / next / verify / review / sync-docs

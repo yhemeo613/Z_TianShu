@@ -1,4 +1,22 @@
+# 密钥与本地配置（挂载项目后按需扩展）
+.env
+.env.*
+secrets/
+*.pem
+*.key
 profiles.toml
+
+# 各语言缓存与产物
 __pycache__/
-*.log
+*.py[cod]
+.pytest_cache/
 .venv/
+node_modules/
+data/
+dist/
+build/
+
+# 工具与日志
+.mimosa/
+*.log
+.DS_Store

@@ -1,7 +1,0 @@
-nautilus_trader>=1.231.0
-redis>=5.0
-prometheus-client>=0.20
-pyarrow>=17.0
-requests>=2.31
-pytest>=8.0
-flake8>=7.0

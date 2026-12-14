@@ -3,9 +3,9 @@
  * 任务看板：校验任务 JSON、检查依赖与环、列出可领取任务。
  *
  * 用法：
- *   node agent/scripts/board.mjs
- *   node agent/scripts/board.mjs --check
- *   node agent/scripts/board.mjs --json
+ *   node agent/scripts/board.mjs            # 完整看板
+ *   node agent/scripts/board.mjs --check    # 只校验工单（CI 用，静默输出）
+ *   node agent/scripts/board.mjs --json     # 机器可读摘要
  */
 import { readdirSync, readFileSync, existsSync } from 'node:fs'
 import { join, dirname, resolve } from 'node:path'
@@ -21,6 +21,7 @@ const REQUIRED = [
 
 const argv = process.argv.slice(2)
 const asJson = argv.includes('--json')
+const checkOnly = argv.includes('--check')
 
 const errors = []
 const warnings = []
@@ -130,6 +131,16 @@ function main() {
   loadTasks()
   checkDependencies()
   checkCycles()
+
+  if (checkOnly) {
+    for (const w of warnings) console.log(`⚠ ${w}`)
+    if (errors.length) {
+      for (const e of errors) console.log(`✖ ${e}`)
+      process.exit(1)
+    }
+    console.log(`✓ 任务工单校验通过（${tasks.size} 个任务）`)
+    return
+  }
 
   const all = [...tasks.values()]
   const byStatus = Object.fromEntries(STATUSES.map((s) => [s, all.filter((t) => t.status === s)]))

@@ -41,10 +41,17 @@ backlog → ready → in_progress → review → verify → done
                        blocked（失败 2 次 / 需人工决策）
 ```
 
+## 新建工单
+
+复制 [`TEMPLATE.md`](./TEMPLATE.md) 的 JSON 骨架，改名为 `<id>.json` 放入本目录。工单是写给 Agent 的合同，不是提示词：验收必须可观察，verify 必须是能直接执行的命令。
+
 ## 校验
 
 ```bash
-node agent/scripts/board.mjs --check
+node agent/scripts/board.mjs --check    # 只校验（CI 使用），有错退出码 1
+node agent/scripts/board.mjs            # 完整看板：可领取 / 待提升 / 阻塞
+node agent/scripts/board.mjs --json     # 机器可读摘要
 ```
 
 会检查：必填字段、ID 重复、依赖存在、依赖环、specRefs 文件是否存在、状态合法性。
+未挂载项目时任务目录可以为空，`--check` 会输出 `0 个任务` 并通过。

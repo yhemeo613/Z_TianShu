@@ -1,17 +1,12 @@
 {
-  "name": "okx-engine",
-  "version": "0.1.0",
+  "name": "tianshu-agent-framework",
+  "version": "0.2.0",
   "private": true,
-  "description": "OKX USDT 永续高频做市引擎（NautilusTrader）",
+  "description": "工具无关的 Agent 自主开发流程编排体系（任务工单 · 门禁 · 角色 · 命令）",
   "scripts": {
-    "lint": "flake8 engine tests --max-line-length=120 --extend-ignore=W503,E501",
-    "typecheck": "python -m compileall -q engine",
-    "test:unit": "python -m pytest tests/unit -q",
-    "test:integration": "python -m pytest tests/integration -q",
-    "build": "python -m compileall -q engine",
-    "gate": "node agent/scripts/gate.mjs",
-    "gate:fast": "node agent/scripts/gate.mjs --fast",
     "board": "node agent/scripts/board.mjs",
-    "run:demo": "python engine/run.py --env demo --duration 60 --size 0.01 --max-position 0.05"
+    "board:check": "node agent/scripts/board.mjs --check",
+    "gate": "node agent/scripts/gate.mjs",
+    "gate:fast": "node agent/scripts/gate.mjs --fast"
   }
 }
