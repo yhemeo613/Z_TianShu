@@ -12,7 +12,7 @@ roles: orchestrator → builder → verifier → reviewer → planner
 2. 把任务改为 `in_progress`，写 `owner`，保留 `attempts`。
 3. 生成 Context Pack（目标、specRefs、allow/deny、依赖、验收、verify、已知坑）。
 4. 交给 `builder`（`agent/roles/builder.md`）实现；要求先写失败测试。
-5. builder 返回后，交给 `verifier`（`agent/roles/verifier.md`）跑 `pnpm gate --task <id>`。
+5. builder 返回后，交给 `verifier`（`agent/roles/verifier.md`）跑 `node agent/scripts/gate.mjs --task <id>`。
 6. 失败：回 builder 修，最多 2 次；第 3 次置 `blocked` 并写失败报告。
 7. 通过后交给 `reviewer`（`agent/roles/reviewer.md`）评审；P0/P1 问题回 builder，P2 记录到任务 notes。
 8. 评审通过：非高风险直接置 `done`；高风险（schema/权限/跨模块）请人类批准。

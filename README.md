@@ -23,16 +23,17 @@ docs/
 
 ## 二、使用方式
 
-1. **挂载项目**：把项目代码放进仓库，补齐根 `package.json` 的 `lint / typecheck / test / build` 脚本（gate 会调用）。
+1. **挂载项目**：把项目代码放进仓库——**任意编程语言均可**（Python/Go/Rust/Java/C#/Node/…），在根 `package.json` 的 `lint / typecheck / test / build` scripts 里调该语言的工具链即可（npm scripts 是门禁的通用适配层）。各语言接线示例见 [`docs/09-多语言挂载指南.md`](./docs/09-多语言挂载指南.md)。
 2. **写规格**：项目规格放 `docs/`；工单的 `specRefs` 指向规格章节。
 3. **开工单**：按 `agent/tasks/README.md` 协议写任务 JSON，放 `agent/tasks/`。
 4. **跑循环**：任意支持的工具里 `/status` → `/next` → `/verify` → `/review` → `/sync-docs`；不支持斜杠命令的工具（如 Codex CLI）说"按 `agent/commands/next.md` 执行"即可。
-5. **验证**：`node agent/scripts/board.mjs`（看板）与 `node agent/scripts/gate.mjs`（门禁）。
+5. **验证**：`node agent/scripts/board.mjs`（看板）与 `node agent/scripts/gate.mjs`（门禁，runner 自动检测 pnpm→npm）。
 
 详细的角色、门禁（G0–G4）、边界与循环设计见 [`docs/08-Agent自主开发体系.md`](./docs/08-Agent自主开发体系.md)。
 
 ## 三、设计原则
 
 - **知识中立**：宪法（AGENTS.md）、角色、命令流程全部放在工具无关位置，各工具目录只放指针，改一处全工具生效。
+- **语言中立**：架子只要求 Node（脚本自身运行时）；挂载项目的语言不限，语言专属知识全部留在项目的 `package.json` scripts 与 `docs/` 规格里。
 - **门禁强制**：完成 = 门禁全绿，不是"Agent 觉得完成了"；验收必须可观察（测试名 / 接口返回 / 浏览器走查）。
 - **人工介入点**：阶段规划、schema/迁移、新增依赖、权限与安全、高风险合并、发布。

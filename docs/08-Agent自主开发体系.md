@@ -96,8 +96,8 @@ Agent 自主开发翻车，几乎都逃不出这五类：
 
 ### 3.3 防漂移三件套
 
-1. **契约包**：`packages/contracts` 是 API/类型的唯一来源，前后端都引用。
-2. **架构测试**：`dependency-cruiser` 禁止跨模块引用、禁止 domain 依赖 Nest/Prisma。
+1. **契约包**：API/类型/schema 的唯一来源目录（示例为 TypeScript 生态的 `packages/contracts`；其他语言用各自等价物：OpenAPI/protobuf/JSON Schema 等），所有端都引用它。
+2. **架构测试**：依赖方向检查（示例为 Node 生态的 `dependency-cruiser`；其他语言用 ArchUnit/dependency 分析等价物），禁止跨模块引用、禁止 domain 依赖框架与基础设施。
 3. **文档回写**：任务完成必须更新 `docs/modules/<module>.md` 的"实现状态"。
 
 ---
@@ -117,6 +117,8 @@ Agent 自主开发翻车，几乎都逃不出这五类：
 超过上限 → 拆任务，不加大 prompt。
 
 ### 4.2 任务 Schema
+
+> 字段与语言无关；下面示例取自一个 TypeScript 全栈项目，换成任何语言的项目只需替换路径与命令。
 
 ```json
 {
@@ -307,8 +309,8 @@ curl * | sh
 
 ```bash
 node agent/scripts/board.mjs --check
-pnpm arch:check          # dependency-cruiser
-pnpm api:diff            # OpenAPI 契约 diff
+<runner> run arch:check   # 依赖方向检查（示例脚本名，各语言等价物）
+<runner> run api:diff     # 契约 diff（OpenAPI/protobuf/JSON Schema）
 ```
 
 ---
@@ -461,7 +463,7 @@ agent/
 ### 13.3 权限要点
 
 - 全局：`shell *` 为 `ask`，危险命令 `deny`，`.env` 读取 `ask`。
-- builder：只允许 `pnpm/npm/node/git status|diff|add|commit`，禁止 push。
+- builder：允许 `node/pnpm/npm/npx` 及项目语言的构建/测试 CLI（python/cargo/go/mvn/gradle/dotnet/make 等），依赖安装类命令 `ask`，禁止 push。
 - verifier/reviewer：`edit` 全 deny，只读 + 跑测试。
 - orchestrator：`edit` 仅限 `agent/tasks/**`，可派发子 Agent。
 - 子 Agent 使用自己的权限，不继承父级。

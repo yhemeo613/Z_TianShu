@@ -20,6 +20,30 @@ permissions:
     resource: "npx *"
     effect: allow
   - action: shell
+    resource: "python *"
+    effect: allow
+  - action: shell
+    resource: "pytest *"
+    effect: allow
+  - action: shell
+    resource: "cargo *"
+    effect: allow
+  - action: shell
+    resource: "go *"
+    effect: allow
+  - action: shell
+    resource: "mvn *"
+    effect: allow
+  - action: shell
+    resource: "gradle *"
+    effect: allow
+  - action: shell
+    resource: "dotnet *"
+    effect: allow
+  - action: shell
+    resource: "make *"
+    effect: allow
+  - action: shell
     resource: "git diff *"
     effect: allow
   - action: shell

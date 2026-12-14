@@ -41,6 +41,57 @@ permissions:
     resource: "node *"
     effect: allow
   - action: shell
+    resource: "pip install *"
+    effect: ask
+  - action: shell
+    resource: "python -m pip install *"
+    effect: ask
+  - action: shell
+    resource: "cargo add *"
+    effect: ask
+  - action: shell
+    resource: "cargo install *"
+    effect: ask
+  - action: shell
+    resource: "go get *"
+    effect: ask
+  - action: shell
+    resource: "go install *"
+    effect: ask
+  - action: shell
+    resource: "dotnet add *"
+    effect: ask
+  - action: shell
+    resource: "dotnet tool install *"
+    effect: ask
+  - action: shell
+    resource: "python *"
+    effect: allow
+  - action: shell
+    resource: "pytest *"
+    effect: allow
+  - action: shell
+    resource: "pip *"
+    effect: allow
+  - action: shell
+    resource: "cargo *"
+    effect: allow
+  - action: shell
+    resource: "go *"
+    effect: allow
+  - action: shell
+    resource: "mvn *"
+    effect: allow
+  - action: shell
+    resource: "gradle *"
+    effect: allow
+  - action: shell
+    resource: "dotnet *"
+    effect: allow
+  - action: shell
+    resource: "make *"
+    effect: allow
+  - action: shell
     resource: "pnpm add *"
     effect: ask
   - action: shell

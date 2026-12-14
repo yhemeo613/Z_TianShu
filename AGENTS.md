@@ -23,13 +23,13 @@
 3. 完成 = 门禁全绿 + 可观察证据，不是"我觉得完成了"。
 4. 不跨模块直接查表/引用内部结构；跨模块只调对方显式导出的服务或 token。
 5. 安全相关改动（鉴权、密钥、schema、权限模型）必须在合并前获得人工批准。
-6. 不新增依赖，除非任务明确允许；新增依赖必须人工批准。
+6. 不新增依赖（任何语言生态：npm/pip/cargo/go mod/maven/nuget…），除非任务明确允许；新增依赖必须人工批准。
 7. 不修改已发布的数据迁移；schema 变更走 expand-contract 并人工批准。
 8. 不删除、不跳过、不 mock 被测逻辑来让测试通过；不使用 `--no-verify`。
 9. 不提交密钥、`.env`、生产配置、客户数据。
 10. 不 force push、不 rebase 公共分支；任务合并入 `main` 后必须 `git push origin main`（用户 2026-10-30 指示：每次任务完成都要推送）。
 11. 行为变更先改文档，再改代码；任务结束更新 `docs/modules/<module>.md`（模板见 `_template.md`）。
-12. 不使用 `any`、`@ts-ignore`、`eslint-disable` 掩盖问题，除非任务明确允许并注明原因。
+12. 不使用各语言"关检查"手段（`@ts-ignore`/`eslint-disable`/`any`、`# type: ignore`/`# noqa`、`#[allow(...)]`、`@SuppressWarnings` 等）掩盖问题，除非任务明确允许并注明原因。
 
 ## 3. 工作流
 
@@ -62,9 +62,12 @@ node agent/scripts/board.mjs          # 看板与依赖校验
 node agent/scripts/gate.mjs --fast    # 快速门禁（需项目 package.json 提供 lint/typecheck/test 脚本）
 node agent/scripts/gate.mjs           # 全量门禁
 node agent/scripts/gate.mjs --task P1-003   # 按任务 verify 执行
+node agent/scripts/gate.mjs --runner npm    # 显式指定 runner（默认自动检测 pnpm→npm）
 ```
 
-未挂载项目时 gate 提示"未执行任何门禁"并以非零退出——这是设计信号：先挂载项目骨架（补齐 package.json 的 lint/typecheck/test/build 脚本）。
+**语言无关**：项目本体可以是任意编程语言。`package.json` scripts 是门禁的通用适配层（npm run 只是跨平台 shell 别名，可调 pytest/cargo/go/mvn/dotnet 等任意 CLI），各语言接线示例见 `docs/09-多语言挂载指南.md`。
+
+未挂载项目时 gate 提示"未执行任何门禁"并以非零退出——这是设计信号：先按 `docs/09` 接线，让门禁真正跑起来。
 
 ## 6. 提交规范
 

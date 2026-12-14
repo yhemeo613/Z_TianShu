@@ -8,7 +8,7 @@ roles: verifier
 验证任务 `$ARGUMENTS`（不支持该占位符的工具，把任务 ID 写在指令参数里；为空则验证当前 `in_progress` 任务）。
 
 1. 读取 `agent/tasks/<id>.json` 的 `acceptance` 与 `verify`。
-2. 运行 `pnpm gate --task <id>`；无此脚本时按 G0–G4 逐项执行。
+2. 运行 `node agent/scripts/gate.mjs --task <id>`；gate 异常时按 G0–G2 逐项执行。
 3. 对每条 acceptance 给出证据：测试名、接口返回、E2E 名或截图。
 4. 失败时给最小复现：命令、退出码、关键日志（≤ 30 行）。
 5. 结论只能是 `PASS` / `FAIL` / `BLOCKED`。

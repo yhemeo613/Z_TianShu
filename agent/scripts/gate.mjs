@@ -3,11 +3,15 @@
  * 门禁：按 G0–G4 执行 lint / typecheck / unit / integration / build，
  * 并可附加执行指定任务的 verify 命令。
  *
+ * 语言无关：package.json scripts 是任意语言的门禁适配层（见 docs/09），
+ * scripts 内容可调用 pytest / cargo / go / mvn / dotnet 等任意 CLI。
+ *
  * 用法：
  *   node agent/scripts/gate.mjs --fast
  *   node agent/scripts/gate.mjs
  *   node agent/scripts/gate.mjs --task P1-003
  *   node agent/scripts/gate.mjs --list
+ *   node agent/scripts/gate.mjs --runner npm    # 显式指定 runner（默认自动检测：pnpm → npm）
  */
 import { existsSync, readFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
@@ -19,11 +23,13 @@ const fast = argv.includes('--fast')
 const listOnly = argv.includes('--list')
 const taskIndex = argv.indexOf('--task')
 const taskId = taskIndex >= 0 ? argv[taskIndex + 1] : null
+const runnerIndex = argv.indexOf('--runner')
+const runnerOverride = runnerIndex >= 0 ? argv[runnerIndex + 1] : null
 
 const pkgPath = resolve(ROOT, 'package.json')
 if (!existsSync(pkgPath)) {
-  console.log('⚠ 脚手架未就绪：未找到 package.json，gate 跳过（退出码 0）。')
-  console.log('  先完成 P0-001 初始化 Monorepo。')
+  console.log('⚠ 门禁未挂载：未找到 package.json，gate 跳过（退出码 0）。')
+  console.log('  任何语言的项目都通过 package.json scripts 接入门禁，接线示例见 docs/09-多语言挂载指南.md。')
   process.exit(0)
 }
 
@@ -56,6 +62,16 @@ function resolveScript(step) {
   if (scripts[step.script]) return step.script
   if (step.fallback && scripts[step.fallback]) return step.fallback
   return null
+}
+
+/** runner 自动检测：pnpm 优先，无则 npm 兜底；--runner 可覆盖。任意语言的 CLI 都经 npm scripts 壳执行。 */
+let detectedRunner = null
+function resolveRunner() {
+  if (runnerOverride) return runnerOverride
+  if (detectedRunner) return detectedRunner
+  const probe = spawnSync('pnpm --version', { cwd: ROOT, stdio: 'ignore', shell: true })
+  detectedRunner = probe.status === 0 ? 'pnpm' : 'npm'
+  return detectedRunner
 }
 
 function run(label, command, opts = {}) {
@@ -98,8 +114,11 @@ if (listOnly) {
   process.exit(0)
 }
 
+const runner = resolveRunner()
+
 console.log('工程门禁')
 console.log(`模式：${fast ? '快速（G0 + G1）' : '全量（G0–G4）'}${taskId ? ` · 任务 ${taskId}` : ''}`)
+console.log(`runner：${runner}${runnerOverride ? '（--runner 指定）' : '（自动检测）'}`)
 
 let passed = 0
 let failed = 0
@@ -119,7 +138,7 @@ for (const step of STEPS) {
     continue
   }
 
-  if (!run(step.label, `pnpm run ${scriptName}`)) {
+  if (!run(step.label, `${runner} run ${scriptName}`)) {
     failed++
     break
   }
@@ -159,7 +178,7 @@ if (failed > 0) {
 
 if (passed === 0) {
   console.log('⚠ 未执行任何门禁：package.json 中缺少 lint / typecheck / test / build 脚本。')
-  console.log('  这不代表通过。请先完成脚手架（P0-001），让门禁真正跑起来。')
+  console.log('  这不代表通过。请按 docs/09-多语言挂载指南.md 接线，让门禁真正跑起来。')
   process.exit(2)
 }
 

@@ -9,6 +9,9 @@
     "test:unit": "python -m pytest tests/unit -q",
     "test:integration": "python -m pytest tests/integration -q",
     "build": "python -m compileall -q engine",
+    "gate": "node agent/scripts/gate.mjs",
+    "gate:fast": "node agent/scripts/gate.mjs --fast",
+    "board": "node agent/scripts/board.mjs",
     "run:demo": "python engine/run.py --env demo --duration 60 --size 0.01 --max-position 0.05"
   }
 }
