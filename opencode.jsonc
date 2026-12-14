@@ -18,7 +18,7 @@
     { "action": "shell", "resource": "node agent/scripts/*", "effect": "allow" },
     { "action": "shell", "resource": "pnpm *", "effect": "allow" },
     { "action": "shell", "resource": "npm *", "effect": "allow" },
-    { "action": "shell", "resource": "npx *", "effect": "allow" },
+    { "action": "shell", "resource": "npx *", "effect": "ask" },
     { "action": "shell", "resource": "node *", "effect": "allow" },
 
     { "action": "shell", "resource": "pip install *", "effect": "ask" },

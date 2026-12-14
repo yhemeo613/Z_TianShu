@@ -18,7 +18,7 @@ permissions:
     effect: allow
   - action: shell
     resource: "npx *"
-    effect: allow
+    effect: ask
   - action: shell
     resource: "python *"
     effect: allow
