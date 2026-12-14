@@ -25,13 +25,13 @@
       "Bash(dotnet tool install:*)",
       "Bash(npm install:*)",
       "Bash(pnpm add:*)",
+      "Bash(npx:*)",
       "Bash(git push:*)"
     ],
     "allow": [
       "Bash(node agent/scripts/*:*)",
       "Bash(pnpm *)",
       "Bash(npm *)",
-      "Bash(npx *)",
       "Bash(node *)",
       "Bash(python *)",
       "Bash(pytest:*)",
