@@ -4,7 +4,7 @@
   "phase": "P0",
   "module": "framework",
   "framework": true,
-  "status": "review",
+  "status": "done",
   "priority": 1,
   "dependsOn": [],
   "specRefs": [
@@ -55,12 +55,14 @@
   "owner": "zcode-main",
   "attempts": 0,
   "claimedAt": "2026-12-14T07:43:20Z",
+  "completedAt": "2026-12-14T07:57:19Z",
   "history": [
     { "status": "backlog", "at": "2026-12-14T07:43:00Z" },
     { "status": "ready", "at": "2026-12-14T07:43:10Z" },
     { "status": "in_progress", "at": "2026-12-14T07:43:20Z" },
     { "status": "verify", "at": "2026-12-14T07:56:20Z" },
-    { "status": "review", "at": "2026-12-14T07:56:50Z" }
+    { "status": "review", "at": "2026-12-14T07:56:50Z" },
+    { "status": "done", "at": "2026-12-14T07:57:19Z" }
   ],
   "budgetOverride": {
     "files": 60,
