@@ -1,0 +1,77 @@
+{
+  "id": "P0-005",
+  "title": "流程编排体系硬化：范围/密钥/状态机/权限全链路可执行",
+  "phase": "P0",
+  "module": "framework",
+  "framework": true,
+  "status": "review",
+  "priority": 1,
+  "dependsOn": [],
+  "specRefs": [
+    "docs/08-Agent自主开发体系.md#4-任务协议",
+    "docs/09-多语言挂载指南.md#2-门禁接口契约"
+  ],
+  "scope": {
+    "allow": [
+      "AGENTS.md",
+      "README.md",
+      "package.json",
+      ".gitignore",
+      ".nvmrc",
+      "CHANGELOG.md",
+      "agent/**",
+      "docs/**",
+      ".github/workflows/**",
+      ".claude/settings.json",
+      ".claude/agents/**",
+      "opencode.jsonc",
+      ".opencode/agents/**",
+      ".zcode/**",
+      ".cursor/**",
+      "CLAUDE.md",
+      "GEMINI.md"
+    ],
+    "deny": [
+      ".env*",
+      "secrets/**"
+    ]
+  },
+  "acceptance": [
+    "gate --task 强制执行 scope allow/deny、8 文件/400 行预算、依赖与高风险路径审批",
+    "gate 内置零依赖密钥扫描，命中即失败；无 package.json 时仍扫描并以非零退出（--allow-empty 仅限未挂载框架自检）",
+    "gate 支持单步超时、skip/零测试检测、G3/G4 可选脚本与 --task 证据落盘 agent/runs/<id>/gate-latest.json",
+    "board 校验 WIP=1、状态流转 history、claimedAt/completedAt、ready 依赖、blocked 报告与 spec 锚点，--strict 将 warning 升级为 error",
+    "状态机统一为 in_progress → verify → review → done，明确合并归 orchestrator、push 需人工批准，消除 next/orchestrator/权限矩阵矛盾",
+    "权限适配层消除 opencode 通配 allow 与 claude push deny/ask 冲突，补齐 merge/switch/commit 权限",
+    "board/gate 核心逻辑有 node:test 回归测试，CI 执行 board --check --strict、框架测试与 gate --fast --allow-empty",
+    "docs/08、docs/09、任务模板、ADR、模块文档与 CHANGELOG 与实现一致，无失效命令或状态顺序"
+  ],
+  "verify": [
+    "node agent/scripts/board.mjs --check --strict",
+    "node agent/scripts/test-framework.mjs",
+    "node agent/scripts/gate.mjs --list"
+  ],
+  "estimate": "2d",
+  "owner": "zcode-main",
+  "attempts": 0,
+  "claimedAt": "2026-12-14T07:43:20Z",
+  "history": [
+    { "status": "backlog", "at": "2026-12-14T07:43:00Z" },
+    { "status": "ready", "at": "2026-12-14T07:43:10Z" },
+    { "status": "in_progress", "at": "2026-12-14T07:43:20Z" },
+    { "status": "verify", "at": "2026-12-14T07:56:20Z" },
+    { "status": "review", "at": "2026-12-14T07:56:50Z" }
+  ],
+  "budgetOverride": {
+    "files": 60,
+    "lines": 3500,
+    "reason": "体系硬化跨脚本、文档、权限适配层与测试，单任务覆盖评估中的 P0/P1 缺陷清零",
+    "approvedBy": "user 2026-12-14 direct instruction: 完善到10分"
+  },
+  "allowDependencyChanges": true,
+  "approvals": {
+    "dependencies": "用户直接指令：仅调整 package.json scripts/engines，不新增依赖",
+    "security": "用户直接指令：修改 CI 工作流与各工具权限适配层"
+  },
+  "notes": "评估结论见对话：P0 推送/合并归属矛盾、状态机顺序、安全边界；P1 scope 未强制、脚本无测试、文档漂移。本任务逐项清零。执行前修正：Node 22 不支持 `node --test <目录>`，verify 改为跨平台 runner `test-framework.mjs`，测试集合不变。"
+}

@@ -6,8 +6,8 @@
       "Edit(.env*)",
       "Edit(secrets/**)",
       "Edit(node_modules/**)",
-      "Bash(git push:*)",
       "Bash(git push --force:*)",
+      "Bash(git rebase:*)",
       "Bash(git reset --hard:*)",
       "Bash(git clean -fd:*)",
       "Bash(rm -rf:*)",
@@ -26,7 +26,8 @@
       "Bash(npm install:*)",
       "Bash(pnpm add:*)",
       "Bash(npx:*)",
-      "Bash(git push:*)"
+      "Bash(git push:*)",
+      "Bash(git merge:*)"
     ],
     "allow": [
       "Bash(node agent/scripts/*:*)",
@@ -35,7 +36,6 @@
       "Bash(node *)",
       "Bash(python *)",
       "Bash(pytest:*)",
-      "Bash(pip *)",
       "Bash(cargo *)",
       "Bash(go *)",
       "Bash(mvn *)",
@@ -48,7 +48,10 @@
       "Bash(git show:*)",
       "Bash(git add:*)",
       "Bash(git commit:*)",
-      "Bash(git branch:*)"
+      "Bash(git branch:*)",
+      "Bash(git switch:*)",
+      "Bash(git checkout:*)",
+      "Bash(git worktree:*)"
     ]
   }
 }

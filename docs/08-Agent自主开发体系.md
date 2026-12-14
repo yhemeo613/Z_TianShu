@@ -39,7 +39,7 @@ Agent 自主开发翻车，几乎都逃不出这五类：
 
 | 角色 | OpenCode Agent | 模式 | 能做什么 | 不能做什么 |
 |---|---|---|---|---|
-| 调度者 | `orchestrator` | primary | 读看板、选任务、派发、更新任务状态、汇总 | 不改业务代码 |
+| 调度者 | `orchestrator` | primary | 读看板、选任务、派发、更新任务状态、squash merge、push（ask）、汇总 | 不改业务代码 |
 | 规划者 | `planner` | subagent | 拆任务、补验收、写任务 JSON、同步文档 | 不改业务代码 |
 | 构建者 | `builder` | primary/subagent | 在任务范围内写代码、写测试、本地提交 | 不推代码、不改迁移、不加依赖 |
 | 验证者 | `verifier` | subagent | 跑门禁、跑 E2E、复现失败、输出报告 | 不改任何文件 |
@@ -55,6 +55,7 @@ Agent 自主开发翻车，几乎都逃不出这五类：
 | 验证 | A | C | R | - | I |
 | 评审 | A | C | C | R | I |
 | 合并 | R | - | C | C | A（高风险） |
+| 推送 | R（ask） | - | - | - | A（批准） |
 | 文档同步 | A | C | - | C | I |
 
 ---
@@ -66,8 +67,8 @@ Agent 自主开发翻车，几乎都逃不出这五类：
 | 层 | 内容 | 何时加载 | 预算 |
 |---|---|---|---|
 | L0 | `AGENTS.md` | 每个会话自动 | ≤ 3k tokens |
-| L1 | `docs/06` 工程规范、`docs/02` 架构 | 每个任务 | ≤ 8k |
-| L2 | 任务 `specRefs` 指向的章节（`docs/03`/`04`） | 每个任务 | ≤ 10k |
+| L1 | `docs/` 中的工程规范与架构章节（挂载项目后提供；纯架子阶段可为空） | 每个任务 | ≤ 8k |
+| L2 | 任务 `specRefs` 指向的章节 | 每个任务 | ≤ 10k |
 | L3 | 任务 JSON（范围/验收/命令） | 每个任务 | ≤ 2k |
 | L4 | 相关代码切片（glob/grep 定位） | 按需 | ≤ 15k |
 
@@ -76,7 +77,7 @@ Agent 自主开发翻车，几乎都逃不出这五类：
 - 禁止"把整个 `docs/` 读一遍"再开工；按 `specRefs` 精准加载。
 - 禁止"把整个 `apps/` 读一遍"；先 `glob` 目录，再 `grep` 符号，再读文件。
 - 上下文超过预算 → 任务拆小，而不是硬塞。
-- Builder 在提交说明里必须写 `Spec: docs/04#4.6`，证明读过。
+- Builder 在提交说明里必须写 `Spec: docs/项目规格.md#章节`，证明读过。
 
 ### 3.2 上下文包（Context Pack）
 
@@ -85,12 +86,12 @@ Agent 自主开发翻车，几乎都逃不出这五类：
 ```md
 ## Task P1-003 · 需求 CRUD
 - 目标：实现需求创建/编辑/关闭，含状态机与审计
-- 规范：docs/04#4.6、docs/03#3.2、docs/03#4.1
+- 规范：docs/项目规格.md#功能模块、docs/架构.md#分层
 - 允许改动：apps/api/src/modules/story/**、apps/web/src/views/product/story/**
 - 禁止改动：prisma/migrations/**、packages/contracts/**
 - 依赖：P1-002（产品 CRUD）已完成
 - 验收：见任务 JSON 的 acceptance
-- 验证：pnpm gate --task P1-003
+- 验证：node agent/scripts/gate.mjs --task P1-003（scope/预算/密钥/审批 + verify）
 - 已知坑：需求变更必须生成版本快照；删除前校验关联任务
 ```
 
@@ -126,10 +127,10 @@ Agent 自主开发翻车，几乎都逃不出这五类：
   "title": "需求 CRUD 与状态机",
   "phase": "P1",
   "module": "story",
-  "status": "ready",
+  "status": "in_progress",
   "priority": 1,
   "dependsOn": ["P1-002"],
-  "specRefs": ["docs/04-功能模块实现.md#46-需求story--epic--requirement"],
+  "specRefs": ["docs/项目规格.md#功能模块"],
   "scope": {
     "allow": ["apps/api/src/modules/story/**", "apps/web/src/views/product/story/**"],
     "deny": ["prisma/migrations/**", "packages/contracts/**"]
@@ -141,13 +142,22 @@ Agent 自主开发翻车，几乎都逃不出这五类：
     "[web] 列表支持状态筛选与批量关闭",
     "[test] 状态机单测覆盖 5 条非法流转"
   ],
-  "verify": ["pnpm gate --task P1-003"],
+  "verify": ["npm run test:unit"],
   "estimate": "2d",
-  "owner": null,
+  "owner": "builder-1",
   "attempts": 0,
+  "claimedAt": "2026-01-01T00:10:00Z",
+  "history": [
+    { "status": "backlog", "at": "2026-01-01T00:00:00Z" },
+    { "status": "ready", "at": "2026-01-01T00:05:00Z" },
+    { "status": "in_progress", "at": "2026-01-01T00:10:00Z" }
+  ],
+  "approvals": {},
   "notes": ""
 }
 ```
+
+> 变更依赖需 `allowDependencyChanges: true` + `approvals.dependencies`；改动迁移/schema/CI/infra 需 `approvals.security`；超 8 文件/400 行需 `budgetOverride`。这些字段由 `gate --task` 强制执行。
 
 ### 4.3 状态机
 
@@ -156,10 +166,10 @@ stateDiagram-v2
   [*] --> backlog
   backlog --> ready: DoR 通过
   ready --> in_progress: 领取（WIP=1）
-  in_progress --> review: 自检通过
-  review --> verify: 评审通过
-  verify --> done: 门禁全绿
-  verify --> in_progress: 失败（≤2 次）
+  in_progress --> verify: 自检通过 / verifier 跑门禁
+  verify --> review: 门禁全绿
+  review --> done: 评审通过 + 合并 + push
+  verify --> in_progress: 门禁失败（≤2 次）
   verify --> blocked: 失败（>2 次）
   review --> in_progress: 评审打回
   blocked --> ready: 人工解锁
@@ -174,15 +184,16 @@ stateDiagram-v2
 - [ ] 有 `verify` 命令
 - [ ] 依赖已完成
 - [ ] 范围（allow/deny）明确
-- [ ] 不超过粒度上限
+- [ ] 不超过粒度上限（超限已有 budgetOverride 与批准）
+- [ ] 风险改动已有 `approvals.security` / `approvals.dependencies`
 
 ### 4.5 领取协议
 
 1. 选 `status=ready` 且依赖全部 `done` 的最高优先级任务。
-2. 将 `status` 改为 `in_progress`，写 `owner`，`attempts` 保留。
+2. 将 `status` 改为 `in_progress`，写 `owner`、`claimedAt`，`attempts` 保留，向 `history` 追加记录。
 3. 建分支/工作树：`task/<id>`。
-4. 同一 builder 同时只能有 1 个 `in_progress`。
-5. 心跳：超过 90 分钟无进展 → 释放任务，状态回 `ready`，记录原因。
+4. 同一 builder 同时只能有 1 个 `in_progress`；board 默认强制 WIP=1。
+5. 心跳：`claimedAt` 超过 90 分钟无进展 → 追加 history 回到 `ready`，在 notes 记录原因。
 
 ---
 
@@ -205,26 +216,29 @@ flowchart TD
   J -- 否 --> K[blocked + 失败报告]
   I -- 通过 --> L[reviewer 评审]
   L -- 打回 --> J
-  L -- 通过 --> M{高风险?}
+  L -- 通过 --> P[planner 回写文档/CHANGELOG]
+  P --> M{高风险?}
   M -- 是 --> N[人类批准]
-  M -- 否 --> O[合并]
+  M -- 否 --> O[squash merge + push（人类批准）]
   N --> O
-  O --> P[更新任务 + 文档 + CHANGELOG]
-  P --> A
+  O --> Q[更新任务 done + completedAt]
+  Q --> A
 ```
 
 ### 5.1 每步的硬规则
 
 | 步骤 | 硬规则 |
 |---|---|
-| 领取 | 只领一个；先读 spec 再动代码 |
+| 领取 | 只领一个；先读 spec 再动代码；写 `claimedAt` 与 `history` |
 | 测试先行 | 领域规则必须先有失败测试（红灯） |
 | 实现 | 小步提交，每个 commit 可编译 |
-| 快检 | `gate --fast`（lint + typecheck + unit）≤ 3 分钟 |
-| 全量门禁 | `gate`（含 integration + contract + e2e） |
-| 评审 | 只看 diff + 任务验收，不做风格争论 |
-| 合并 | squash merge，提交信息含任务 ID |
-| 回写 | 任务状态、模块文档、CHANGELOG 三件套 |
+| 快检 | `gate --fast`（密钥 + lint + typecheck + unit）≤ 3 分钟 |
+| 全量门禁 | `gate --task <id>`：scope/预算/密钥/审批 + G0–G4 + verify |
+| 评审 | 只看 diff + 任务验收 + `agent/runs/<id>/gate-latest.json` |
+| 文档 | planner 在任务分支回写模块文档与 CHANGELOG，先于合并 |
+| 合并 | orchestrator 执行 squash merge，提交信息含任务 ID |
+| 推送 | orchestrator 发起 push，人类批准后执行（每次任务完成必推） |
+| 回写 | 合并后追加 `done` + `completedAt`，跑 `board --check --strict` |
 
 ### 5.2 失败处理
 
@@ -245,8 +259,9 @@ flowchart TD
 | 改任务 JSON | ✅ | ✅ | ❌ | ❌ | ❌ |
 | 改文档 | ❌ | ✅ | ✅（限模块文档） | ❌ | ❌ |
 | 跑测试 | ✅ | ❌ | ✅ | ✅ | ❌ |
-| git commit | ❌ | ❌ | ✅ | ❌ | ❌ |
-| git push | ❌ | ❌ | ❌ | ❌ | ❌ |
+| git commit | ✅（merge commit） | ❌ | ✅（任务分支） | ❌ | ❌ |
+| git merge | ✅（squash，ask） | ❌ | ❌ | ❌ | ❌ |
+| git push | ✅（ask，人类批准） | ❌ | ❌ | ❌ | ❌ |
 | 改迁移 | ❌ | ❌ | ❌（需人工） | ❌ | ❌ |
 | 加依赖 | ❌ | ❌ | ❌（需人工） | ❌ | ❌ |
 | 派发子 Agent | ✅ | ❌ | ❌ | ❌ | ❌ |
@@ -254,8 +269,8 @@ flowchart TD
 ### 6.2 必须 deny 的命令
 
 ```text
-git push *
 git push --force *
+git rebase *
 git reset --hard *
 git clean -fd *
 rm -rf *
@@ -263,6 +278,8 @@ sudo *
 chmod 777 *
 curl * | sh
 ```
+
+补充：builder/verifier/reviewer/planner 的 `git push`/`git merge` 必须 deny；orchestrator 的 `git push`/`git merge` 必须 ask（人类批准）。`scope.deny` 由 `gate --task` 强制，不依赖权限配置。
 
 ### 6.3 必须 ask 的操作
 
@@ -319,7 +336,7 @@ node agent/scripts/board.mjs --check
 
 | 手段 | 效果 |
 |---|---|
-| 小任务 + 并行 worktree | 2–4 个 builder 并行，互不干扰 |
+| 小任务 + worktree | 默认单线；并行是进阶能力，需显式 `--max-wip` 与人类确认无依赖/无同文件 |
 | 任务 DAG | 无依赖任务先并行，关键路径优先 |
 | 快检/全检分离 | 内循环 3 分钟，外循环才跑 E2E |
 | 依赖与构建缓存 | pnpm store + Turborepo remote cache |
@@ -338,23 +355,28 @@ node agent/scripts/board.mjs --check
 
 | 门禁 | 内容 | 时限 | 失败处理 |
 |---|---|---|---|
+| G0 密钥/范围 | `secret-scan` + `scope-check`（内置，不可跳过） | 1 min | 立即修 |
 | G0 静态 | lint、typecheck、格式 | 1 min | 立即修 |
 | G1 单元 | 领域规则、工具函数 | 2 min | 立即修 |
 | G2 集成 | API + 真库（Testcontainers） | 5 min | 修或 blocked |
-| G3 契约/架构 | OpenAPI diff、dependency-cruiser | 1 min | 人工确认 |
-| G4 E2E | 关键链路（Playwright） | 10 min | 修或 blocked |
+| G3 契约/架构 | `test:contract`（可选）：OpenAPI diff、dependency-cruiser | 1 min | 人工确认 |
+| G4 E2E | `test:e2e`（可选）：关键链路（Playwright） | 10 min | 修或 blocked |
 | G5 验收 | 对照 acceptance 逐条 | - | 人工/评审 |
+
+gate 默认每步超时 600 秒，可用 `--timeout` 调整；检测到 skip/零测试直接失败。
 
 ### 9.2 Definition of Done
 
-- [ ] G0–G4 全绿
+- [ ] `gate --task <id>` 通过（含密钥/范围/预算/审批）
+- [ ] 已定义的 G0–G4 全绿；未定义的 G3/G4 在任务 notes 登记为未接入（不算通过）
 - [ ] acceptance 逐条有证据（测试名/截图/接口返回）
+- [ ] 证据已落盘 `agent/runs/<id>/gate-latest.json` 并与最终 diff 对应
 - [ ] 新增/修改的领域规则有单测
 - [ ] 权限在服务端校验
 - [ ] 写操作有 `action` 审计
-- [ ] 无新增 `any`/`ts-ignore`/`eslint-disable`
-- [ ] 文档与 CHANGELOG 已更新
-- [ ] diff ≤ 400 行，文件 ≤ 8 个（超出需说明）
+- [ ] 无新增 `any`/`ts-ignore`/`eslint-disable`，无 skip/零测试
+- [ ] 文档与 CHANGELOG 已在任务分支更新
+- [ ] diff ≤ 400 行，文件 ≤ 8 个（超出有 budgetOverride 与批准）
 
 ### 9.3 测试数据
 
@@ -366,14 +388,15 @@ node agent/scripts/board.mjs --check
 
 ## 10. 人工介入点（Human-in-the-loop）
 
-只在六个地方需要人：
+只在七个地方需要人：
 
 1. **阶段计划**：确认本阶段任务清单与优先级。
-2. **Schema/迁移**：任何表结构变更。
-3. **依赖变更**：新增/升级 npm 包。
-4. **权限与安全**：认证、授权、加密、审计相关。
+2. **Schema/迁移**：任何表结构变更（任务需 `approvals.security`）。
+3. **依赖变更**：新增/升级依赖（任务需 `allowDependencyChanges` + `approvals.dependencies`）。
+4. **权限与安全**：认证、授权、加密、审计、CI/infra 相关。
 5. **高风险合并**：跨模块、核心状态机、支付/计费类。
-6. **发布**：staging → prod。
+6. **推送批准**：每次 `git push origin main` 经人类批准后执行。
+7. **发布**：staging → prod。
 
 其余全部由 Agent 自主完成。人的角色是**定方向、批边界、验收结果**，不是写代码。
 
@@ -392,6 +415,8 @@ node agent/scripts/board.mjs --check
 | 评审问题密度 | 每 100 行问题数 | 逐月下降 |
 
 每周复盘一次：哪类任务最容易失败？是任务太大、spec 不清、还是测试缺失？只调系统，不骂 Agent。
+
+`node agent/scripts/metrics.mjs` 从任务 `history` 计算周期、一次通过率、返工率与阻塞率；`--json` 供看板/CI 使用。
 
 ---
 
@@ -415,10 +440,11 @@ node agent/scripts/board.mjs --check
 - 把 G0–G4 接进 CI。
 - 开始度量一次通过率。
 
-### 第 4 周：并行
+### 第 4 周：并行（可选）
 
-- 2–3 个 worktree 并行。
-- 只对无依赖任务并行；schema 任务串行。
+- 默认保持 WIP=1；确需并行时用 `board --max-wip N` 显式放宽。
+- 只对无依赖、且不会改同一文件的任务并行；schema 任务串行。
+- 并行前先补认领锁、worktree 生命周期与合并队列，否则不要开。
 - 建立 blocked 升级通道与每日站会（人 + orchestrator）。
 
 ---
@@ -444,10 +470,18 @@ opencode.jsonc                     # 权限、默认 Agent、实验开关
    ├─ review.md                    # /review
    └─ sync-docs.md                 # /sync-docs
 agent/
-├─ tasks/*.json                    # 任务工单
+├─ tasks/*.json                    # 任务工单（README.md + TEMPLATE.md）
 └─ scripts/
-   ├─ board.mjs                    # 看板/校验
-   └─ gate.mjs                     # 门禁
+   ├─ board.mjs                    # 看板/状态机校验
+   ├─ gate.mjs                     # 门禁（secret/scope/超时/skip/证据）
+   ├─ secret-scan.mjs              # 独立密钥扫描
+   ├─ metrics.mjs                  # 流程度量
+   ├─ lib/                         # glob/anchors/git/tasks/scope/secrets
+   └─ tests/                       # node:test 回归测试
+docs/
+├─ adr/ADR-002-范围与密钥检查入门禁.md
+├─ adr/ADR-003-Git集成所有权.md
+└─ modules/framework.md
 ```
 
 ### 13.2 使用方式
@@ -462,11 +496,12 @@ agent/
 
 ### 13.3 权限要点
 
-- 全局：`shell *` 为 `ask`，危险命令 `deny`，`.env` 读取 `ask`。
-- builder：允许 `node/pnpm/npm/npx` 及项目语言的构建/测试 CLI（python/cargo/go/mvn/gradle/dotnet/make 等），依赖安装类命令 `ask`，禁止 push。
-- verifier/reviewer：`edit` 全 deny，只读 + 跑测试。
-- orchestrator：`edit` 仅限 `agent/tasks/**`，可派发子 Agent。
+- 全局：`shell *` 为 `ask`，不设通配 `allow`；危险命令 `deny`，`.env` 读取 `ask`。
+- builder：允许 `node/pnpm/npm` 及项目语言的构建/测试 CLI（python/cargo/go/mvn/gradle/dotnet/make 等），依赖安装类命令 `ask`；`git push`/`git merge` 为 `deny`。
+- verifier/reviewer：`edit` 全 deny，只读 + 跑测试；证据由 gate 写入 `agent/runs/`。
+- orchestrator：`edit` 仅限 `agent/tasks/**`；`git merge`/`git push` 为 `ask`，可派发子 Agent。
 - 子 Agent 使用自己的权限，不继承父级。
+- 注意：权限配置不是 OS 沙箱；范围/密钥由 `gate --task` 事后强制，真正的隔离需容器/独立工作区。
 
 ### 13.4 工作树
 
@@ -476,7 +511,7 @@ agent/
 }
 ```
 
-每个任务一个 worktree，合并后删除。并行数 = builder 数，默认 2。
+每个任务一个 worktree，合并后删除。默认 WIP=1（与 AGENTS 一致）；确需并行时显式 `board --max-wip N`，并由人类确认任务互不依赖、不会改同一文件。
 
 ---
 
@@ -500,12 +535,12 @@ agent/
 
 ```
 领任务 → 读 spec → 写失败测试 → 最小实现 → gate --fast
-      → 提交 → verifier 全量门禁 → reviewer 评审 → 合并
-      → 更新任务/文档/CHANGELOG → 下一个
+      → 提交 → verifier gate --task → reviewer 评审
+      → planner 回写文档 → squash merge → push（人类批准）→ done
 ```
 
 **三句话**
 
-1. 任务不超过 2 天、8 个文件、400 行。
-2. 完成不由 Agent 说，由门禁说。
-3. 危险动作靠 deny，不靠"请小心"。
+1. 任务不超过 2 天、8 个文件、400 行；超限必须审批。
+2. 完成不由 Agent 说，由门禁说；范围、密钥、预算也是门禁说。
+3. 危险动作靠 deny/ask 与 gate 强制，不靠"请小心"。

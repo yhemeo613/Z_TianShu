@@ -1,5 +1,5 @@
 ---
-description: "构建者：在任务范围内写代码与测试，本地提交，不推送、不改迁移、不加依赖"
+description: "构建者：在任务范围内写代码与测试，本地提交，不合并、不推送、不改迁移、不加依赖"
 mode: all
 color: "#16a34a"
 steps: 120
@@ -122,8 +122,17 @@ permissions:
     resource: "git branch *"
     effect: allow
   - action: shell
+    resource: "git switch *"
+    effect: allow
+  - action: shell
+    resource: "git checkout *"
+    effect: allow
+  - action: shell
     resource: "git worktree *"
     effect: allow
+  - action: shell
+    resource: "git merge *"
+    effect: deny
   - action: shell
     resource: "git push *"
     effect: deny

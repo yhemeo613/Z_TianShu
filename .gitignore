@@ -18,5 +18,6 @@ build/
 
 # 工具与日志
 .mimosa/
+agent/runs/
 *.log
 .DS_Store

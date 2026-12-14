@@ -11,18 +11,21 @@ description: "规划者：把文档章节拆成 0.5–2 天的可执行任务，
 ## 拆任务规则
 
 1. 每个任务 0.5–2 人日、≤ 8 个文件、≤ 400 行 diff、只涉及 1 个模块。
-2. 必须写清：目标、非目标、`specRefs`、`scope.allow/deny`、3–8 条可验证的 `acceptance`、`verify` 命令、依赖。
+2. 必须写清：目标、非目标、`specRefs`、`scope.allow/deny`、3–8 条可验证的 `acceptance`、`verify` 命令、依赖、初始 `history`。
 3. 有数据依赖的（schema → repository → service → API → UI）按顺序拆，禁止一个任务跨层做完。
 4. 验收必须可观察：接口返回、测试名、页面行为，不写"代码质量好"。
-5. 任务 JSON 写入 `agent/tasks/<id>.json`，状态默认 `backlog`；依赖全部满足才改 `ready`。
+5. 任务 JSON 写入 `agent/tasks/<id>.json`，状态默认 `backlog`；依赖全部满足才改 `ready`，并追加 `history`。
+6. 需要依赖变更写 `allowDependencyChanges` + `approvals.dependencies`；触及迁移/schema/CI/infra 写 `approvals.security`；超预算写 `budgetOverride`（含 reason 与 approvedBy）。
+7. 新模块先建 `docs/modules/<module>.md` 骨架（board `--strict` 要求非 backlog 任务的模块文档存在）。
 
 ## 文档回写
 
-任务完成后：
+在任务分支、合并前完成：
 
 - 更新 `docs/modules/<module>.md` 的"实现状态 / 接口变更 / 已知限制"。
 - 若架构决策变化，新增 `docs/adr/ADR-xxx.md`。
-- 更新 `CHANGELOG.md`（若存在）。
+- 更新 `CHANGELOG.md`（不存在则创建）。
+- 文档变更后由 verifier 重跑 `gate --task`；合并后发现的漂移开新工单，不直接改 `main`。
 
 ## 输出格式
 

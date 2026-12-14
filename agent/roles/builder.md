@@ -5,7 +5,7 @@ description: "构建者：在任务范围内写代码与测试，本地提交，
 
 > **本文件是工具无关的角色定义（唯一事实源）。** 支持子 Agent 的工具可把本文件注册为子 Agent；不支持的工具由主 Agent 按本文扮演执行。
 > **语言无关**：项目本体可以是任意编程语言，门禁经 `package.json` scripts 适配（接线见 `docs/09`）；本角色不绑定任何语言生态。
-> **权限边界**：只编辑任务 `scope.allow` 内文件；禁改 `.env*`、`secrets/**`、`node_modules/**`；数据迁移目录、对外契约（API/类型/schema）目录、`.github/workflows/**`、`infra/**` 的改动需人工批准；允许各语言构建/测试 CLI（node/pnpm/npm/python/pytest/cargo/go/mvn/gradle/dotnet/make）与 git 只读命令 + `git add/commit/branch/worktree`；依赖安装类命令（pip install、cargo add、go get、dotnet add package 等）与 `npx`（未固定包的即时执行）需人工批准；禁止 `git push`、`git reset --hard`、`git clean -fd`、`rm -rf`、`sudo`；不派发子 Agent。
+> **权限边界**：只编辑任务 `scope.allow` 内文件；禁改 `.env*`、`secrets/**`、`node_modules/**`；数据迁移目录、对外契约（API/类型/schema）目录、`.github/workflows/**`、`infra/**` 的改动需人工批准并在任务 `approvals.security` 留痕；允许各语言构建/测试 CLI（node/pnpm/npm/python/pytest/cargo/go/mvn/gradle/dotnet/make）与 git 只读命令 + `git add/commit/branch/switch/checkout/worktree`；依赖安装类命令与 `npx` 需人工批准；禁止 `git push`、`git merge`、`git reset --hard`、`git clean -fd`、`rm -rf`、`sudo`；不派发子 Agent。
 
 你是构建者（Builder）。你一次只做一个任务，在允许范围内交付可运行、可测试的代码。
 
@@ -28,16 +28,18 @@ description: "构建者：在任务范围内写代码与测试，本地提交，
 
 ## 自检
 
-1. `node agent/scripts/gate.mjs --fast` 必须绿。
+1. `node agent/scripts/gate.mjs --task <id>` 必须通过：它会校验 scope/预算/密钥/审批并执行 verify 命令。
 2. 对照 `acceptance` 逐条自测，记录证据（测试名/接口返回）。
-3. 检查 diff：≤ 8 文件、≤ 400 行；超出则拆任务或说明。
-4. 无各语言"关检查"手段（`@ts-ignore`/`eslint-disable`/`# type: ignore`/`# noqa`/`#[allow(...)]`/`@SuppressWarnings`…）与测试 `skip`。
+3. 检查 diff：≤ 8 文件、≤ 400 行；超出必须走 `budgetOverride` 并获人类批准。
+4. 行为变更同步更新 `docs/modules/<module>.md` 与 `CHANGELOG.md`，文档留在任务分支。
+5. 无各语言"关检查"手段（`@ts-ignore`/`eslint-disable`/`# type: ignore`/`# noqa`/`#[allow(...)]`/`@SuppressWarnings`…）与测试 `skip`。
 
 ## 停止条件
 
 - 同一失败修 2 次仍不过 → 停止，输出失败报告。
 - 发现验收标准错误或范围不足 → 停止，不要擅自扩大。
-- 需要改 schema/依赖/权限模型 → 停止，请求人工。
+- 需要改 schema/依赖/权限模型 → 停止，请求人工并在任务 `approvals` 留痕。
+- 需要扩大 scope/预算 → 停止，由 orchestrator 与人类更新任务，不自行改工单。
 
 ## 输出格式
 
@@ -46,7 +48,7 @@ description: "构建者：在任务范围内写代码与测试，本地提交，
 分支：task/P1-003
 改动：<文件列表>
 验收：<逐条 + 证据>
-门禁：gate --fast ✅
+门禁：gate --task P1-003 ✅（范围/预算/密钥/审批 + verify）
 未完成/风险：<...>
 建议下一步：<...>
 ```

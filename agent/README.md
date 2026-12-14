@@ -5,7 +5,9 @@
 ```
 agent/
 ├─ tasks/       任务工单 JSON（协议 README.md · 模板 TEMPLATE.md）
-├─ scripts/     board.mjs 看板 · gate.mjs 门禁（纯 Node，任何工具可用 Bash 调用）
+├─ scripts/     board.mjs 看板 · gate.mjs 门禁 · secret-scan.mjs · metrics.mjs（纯 Node）
+│  ├─ lib/      glob / anchors / git / tasks / scope / secrets（可测试纯逻辑）
+│  └─ tests/    node:test 回归测试
 ├─ roles/       5 个角色定义：orchestrator / builder / verifier / reviewer / planner
 └─ commands/    5 个命令流程：status / next / verify / review / sync-docs
 ```
@@ -20,5 +22,5 @@ agent/
 ## 硬约束的层级
 
 1. `AGENTS.md` 铁律 —— 所有主流工具都会自动加载，是第一道护栏。
-2. `agent/scripts/gate.mjs` 门禁 —— 机器强制，谁执行都绕不过。
-3. 各工具的权限配置（`opencode.jsonc`、`.claude/settings.json` 等）—— 第二道防线，有则配，无则靠前两层。
+2. `agent/scripts/gate.mjs` 门禁 —— 密钥/范围/预算/审批/测试机器强制；`board.mjs` 管状态机。
+3. 各工具的权限配置（`opencode.jsonc`、`.claude/settings.json` 等）—— 第二道防线，有则配，无则靠前两层。权限层不是沙箱，最终由 gate 与人工评审兜底。

@@ -5,13 +5,22 @@ on:
   pull_request:
 
 jobs:
-  board:
-    name: 任务看板校验
+  framework:
+    name: 框架自检（Node ${{ matrix.node-version }}）
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node-version: [20, 22]
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
-      - name: 校验任务工单
-        run: node agent/scripts/board.mjs --check
+          node-version: ${{ matrix.node-version }}
+      - name: 工单与状态机校验
+        run: node agent/scripts/board.mjs --check --strict
+      - name: 框架回归测试
+        run: node agent/scripts/test-framework.mjs
+      - name: 门禁自检（未挂载项目模式）
+        run: node agent/scripts/gate.mjs --fast --allow-empty
