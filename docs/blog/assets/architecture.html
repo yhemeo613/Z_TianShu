@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Z_TianShu 架构总览</title>
+<style>
+  :root{
+    --ink:#0f172a; --muted:#64748b; --line:#e2e8f0;
+    --indigo:#4f46e5; --violet:#7c3aed; --emerald:#059669;
+    --amber:#d97706; --rose:#e11d48; --cyan:#0891b2;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    width:1600px; min-height:1000px; padding:44px 54px 30px;
+    background:
+      radial-gradient(900px 480px at 8% -8%, #eef2ff 0, rgba(238,242,255,0) 62%),
+      radial-gradient(900px 480px at 100% 2%, #ecfdf5 0, rgba(236,253,245,0) 60%),
+      #f8fafc;
+    color:var(--ink);
+    font-family:"Microsoft YaHei","PingFang SC","Noto Sans SC",sans-serif;
+  }
+  .top{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:24px}
+  .title{font-size:40px;font-weight:800;letter-spacing:-.5px;line-height:1.15}
+  .title .accent{color:var(--indigo)}
+  .sub{font-size:15.5px;color:var(--muted);margin-top:9px}
+  .badge{font-size:13px;color:#4338ca;background:#eef2ff;border:1px solid #c7d2fe;padding:8px 15px;border-radius:999px;font-weight:700;white-space:nowrap}
+  .layout{display:grid;grid-template-columns:1fr 372px;gap:22px;align-items:start}
+  .stack{display:flex;flex-direction:column;gap:14px}
+  .layer{background:#fff;border:1px solid var(--line);border-radius:16px;padding:15px 19px 16px;box-shadow:0 10px 28px rgba(15,23,42,.05);position:relative;overflow:hidden}
+  .layer::before{content:"";position:absolute;left:0;top:16px;bottom:16px;width:4px;border-radius:4px;background:var(--accent,var(--indigo))}
+  .layer-head{display:flex;align-items:center;gap:11px;margin-bottom:11px}
+  .tag{font-size:11.5px;font-weight:800;letter-spacing:.7px;color:#fff;background:var(--accent,var(--indigo));padding:4px 9px;border-radius:7px;white-space:nowrap}
+  .layer-head h2{font-size:18px;margin:0;letter-spacing:.2px}
+  .meta{margin-left:auto;font-size:12.5px;color:var(--muted);white-space:nowrap}
+  .human{border:1.5px dashed #fcd34d;background:#fffbeb}
+  .human .tag{background:var(--amber)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{font-size:12.5px;color:#334155;background:#f8fafc;border:1px solid #e2e8f0;border-radius:999px;padding:5px 11px;white-space:nowrap}
+  .human .chip{background:#fff;border-color:#fde68a;color:#92400e;font-weight:600}
+  .docline{display:flex;align-items:center;gap:12px}
+  .file{font-family:"Cascadia Code",Consolas,monospace;font-size:14px;font-weight:700;color:#312e81;background:#eef2ff;border:1px solid #c7d2fe;border-radius:9px;padding:7px 12px;white-space:nowrap}
+  .desc{font-size:13.5px;color:var(--muted);line-height:1.6}
+  .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .mini{background:#f8fafc;border:1px solid #edf1f7;border-radius:12px;padding:11px 12px}
+  .mini b{display:block;font-size:13.5px;color:#1e293b;margin-bottom:5px;font-family:"Cascadia Code",Consolas,monospace}
+  .mini p{margin:0;font-size:12px;color:var(--muted);line-height:1.55}
+  .pipe{display:flex;align-items:center;gap:6px}
+  .step{flex:1;text-align:center;padding:9px 4px;border-radius:9px;background:#f5f3ff;border:1px solid #ddd6fe;font-size:12.5px;font-weight:700;color:#4c1d95;white-space:nowrap}
+  .step.hot{background:#fff1f2;border-color:#fecdd3;color:#9f1239}
+  .arrow{color:#a5b4fc;font-weight:800;font-size:15px;flex:0 0 auto}
+  .note-row{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+  .note{font-size:11.5px;color:#9f1239;background:#fff1f2;border:1px solid #fecdd3;border-radius:7px;padding:4px 9px;white-space:nowrap}
+  .note.gray{color:#475569;background:#f1f5f9;border-color:#e2e8f0}
+  .evidence{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:10px}
+  .ev{font-size:11.5px;color:#334155;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:9px;padding:7px 10px;font-family:"Cascadia Code",Consolas,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .adapters{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .adapter{font-size:12.5px;font-weight:700;color:#0f766e;background:#f0fdfa;border:1px solid #99f6e4;border-radius:9px;padding:6px 11px;white-space:nowrap}
+  .adapter-note{font-size:12px;color:var(--muted);margin-left:auto}
+  .project{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .path{font-family:"Cascadia Code",Consolas,monospace;font-size:12.5px;color:#334155;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:6px 10px}
+  .project-note{font-size:12px;color:var(--muted);margin-left:auto}
+  .side{display:flex;flex-direction:column;gap:14px}
+  .panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:15px 17px;box-shadow:0 10px 28px rgba(15,23,42,.05)}
+  .panel-head{display:flex;align-items:center;justify-content:space-between;font-size:15.5px;font-weight:800;margin-bottom:12px}
+  .panel-head .pill{font-size:11px;font-weight:800;color:#047857;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:999px;padding:3px 9px}
+  .node{display:flex;align-items:center;gap:9px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:8px 11px;font-size:13px;font-weight:700;color:#334155}
+  .node .dot{width:8px;height:8px;border-radius:50%;background:#94a3b8;flex:0 0 auto}
+  .node.active{background:#eef2ff;border-color:#c7d2fe;color:#3730a3}
+  .node.active .dot{background:var(--indigo)}
+  .node.ok{background:#ecfdf5;border-color:#a7f3d0;color:#065f46}
+  .node.ok .dot{background:var(--emerald)}
+  .node.warn{background:#fffbeb;border-color:#fde68a;color:#92400e}
+  .node.warn .dot{background:var(--amber)}
+  .down{display:flex;align-items:center;gap:8px;padding:3px 0 3px 13px;color:#94a3b8;font-size:12px}
+  .down .line{width:2px;height:12px;background:#e2e8f0;margin-left:3px}
+  .down span{font-size:11px;color:var(--muted)}
+  .fail{margin-top:10px;font-size:11.5px;line-height:1.7;color:#9f1239;background:#fff1f2;border:1px solid #fecdd3;border-radius:9px;padding:8px 10px}
+  .fail b{color:#881337}
+  .loop{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+  .loop li{display:flex;align-items:flex-start;gap:8px;font-size:12.5px;color:#334155;line-height:1.5}
+  .loop .n{flex:0 0 auto;width:18px;height:18px;border-radius:6px;background:#eef2ff;color:#4338ca;font-size:10.5px;font-weight:800;display:flex;align-items:center;justify-content:center;margin-top:1px}
+  .lane{display:flex;flex-direction:column;gap:6px}
+  .lane-row{display:flex;align-items:center;gap:8px}
+  .risk{font-size:11px;font-weight:800;border-radius:6px;padding:3px 8px;white-space:nowrap}
+  .risk.low{color:#065f46;background:#ecfdf5;border:1px solid #a7f3d0}
+  .risk.normal{color:#3730a3;background:#eef2ff;border:1px solid #c7d2fe}
+  .risk.high{color:#9f1239;background:#fff1f2;border:1px solid #fecdd3}
+  .lane-text{font-size:12px;color:var(--muted)}
+  .footer{display:flex;align-items:center;justify-content:space-between;margin-top:20px;padding-top:13px;border-top:1px solid #e2e8f0;font-size:12.5px;color:var(--muted)}
+  .footer b{color:#334155}
+</style>
+</head>
+<body>
+  <div class="top">
+    <div>
+      <div class="title">Z_TianShu <span class="accent">架构总览</span></div>
+      <div class="sub">工具无关的 Agent 自主开发体系 · 任务工单驱动 · 门禁强制 · 角色分工 · 证据可审计</div>
+    </div>
+    <div class="badge">Apache-2.0 · v0.4.0</div>
+  </div>
+
+  <div class="layout">
+    <div class="stack">
+      <div class="layer human" style="--accent:#d97706">
+        <div class="layer-head">
+          <span class="tag">人类</span>
+          <h2>只在七个地方介入</h2>
+          <span class="meta">其余环节 Agent 自主完成</span>
+        </div>
+        <div class="chips">
+          <span class="chip">阶段规划</span>
+          <span class="chip">schema / 迁移</span>
+          <span class="chip">依赖变更</span>
+          <span class="chip">权限与安全</span>
+          <span class="chip">高风险合并</span>
+          <span class="chip">push 批准</span>
+          <span class="chip">发布</span>
+        </div>
+      </div>
+
+      <div class="layer" style="--accent:#4f46e5">
+        <div class="layer-head">
+          <span class="tag">宪法</span>
+          <h2>项目宪法</h2>
+          <span class="meta">每会话自动加载 · 预算 ≤ 3k tokens</span>
+        </div>
+        <div class="docline">
+          <span class="file">AGENTS.md</span>
+          <span class="desc">角色边界 · 铁律 · 工作流 · 安全红线 · 交付规范</span>
+        </div>
+      </div>
+
+      <div class="layer" style="--accent:#7c3aed">
+        <div class="layer-head">
+          <span class="tag">核心</span>
+          <h2>中立核心 agent/ · 唯一事实源</h2>
+          <span class="meta">工具无关 · 改一处全工具生效</span>
+        </div>
+        <div class="grid4">
+          <div class="mini">
+            <b>roles/</b>
+            <p>orchestrator · planner<br>builder · verifier · reviewer</p>
+          </div>
+          <div class="mini">
+            <b>commands/</b>
+            <p>/status · /next · /verify<br>/review · /sync-docs</p>
+          </div>
+          <div class="mini">
+            <b>tasks/</b>
+            <p>JSON 工单：scope · acceptance<br>verify · dependsOn · history</p>
+          </div>
+          <div class="mini">
+            <b>scripts/</b>
+            <p>board · gate · context-pack<br>metrics · secret-scan</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="layer" style="--accent:#e11d48">
+        <div class="layer-head">
+          <span class="tag">GATE</span>
+          <h2>门禁与证据</h2>
+          <span class="meta">gate --task &lt;id&gt; · 不可跳过</span>
+        </div>
+        <div class="pipe">
+          <div class="step hot">G0 密钥/范围</div>
+          <div class="arrow">→</div>
+          <div class="step">G0 lint/typecheck</div>
+          <div class="arrow">→</div>
+          <div class="step">G1 单元</div>
+          <div class="arrow">→</div>
+          <div class="step">G2 集成</div>
+          <div class="arrow">→</div>
+          <div class="step">G3 契约/架构</div>
+          <div class="arrow">→</div>
+          <div class="step">G4 E2E</div>
+        </div>
+        <div class="note-row">
+          <span class="note">secret-scan</span>
+          <span class="note">scope-check</span>
+          <span class="note">skip / 零测试检测</span>
+          <span class="note">8 文件 / 400 行预算</span>
+          <span class="note">高风险 approvals</span>
+          <span class="note gray">单步超时 · 摘要输出</span>
+        </div>
+        <div class="evidence">
+          <div class="ev">gate-latest.json</div>
+          <div class="ev">logs/&lt;step&gt;.log</div>
+          <div class="ev">usage.json</div>
+        </div>
+      </div>
+
+      <div class="layer" style="--accent:#0891b2">
+        <div class="layer-head">
+          <span class="tag">适配</span>
+          <h2>工具适配层 · 薄指针</h2>
+          <span class="meta">只放指针与权限配置</span>
+        </div>
+        <div class="adapters">
+          <span class="adapter">Claude Code</span>
+          <span class="adapter">OpenCode</span>
+          <span class="adapter">Cursor</span>
+          <span class="adapter">Copilot</span>
+          <span class="adapter">Codex</span>
+          <span class="adapter">ZCode</span>
+          <span class="adapter-note">换工具不改流程</span>
+        </div>
+      </div>
+
+      <div class="layer" style="--accent:#059669">
+        <div class="layer-head">
+          <span class="tag">本体</span>
+          <h2>项目本体</h2>
+          <span class="meta">任意语言 · Node ≥ 20 仅用于脚本</span>
+        </div>
+        <div class="project">
+          <span class="path">apps/</span>
+          <span class="path">packages/</span>
+          <span class="path">docs/</span>
+          <span class="project-note">通过 package.json scripts 接门禁</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="side">
+      <div class="panel">
+        <div class="panel-head">任务状态机 <span class="pill">WIP = 1</span></div>
+        <div class="node"><span class="dot"></span>backlog</div>
+        <div class="down"><span class="line"></span><span>DoR 通过</span></div>
+        <div class="node"><span class="dot"></span>ready</div>
+        <div class="down"><span class="line"></span><span>领取 + 建 task/&lt;id&gt;</span></div>
+        <div class="node active"><span class="dot"></span>in_progress</div>
+        <div class="down"><span class="line"></span><span>先写失败测试</span></div>
+        <div class="node active"><span class="dot"></span>verify</div>
+        <div class="down"><span class="line"></span><span>门禁全绿</span></div>
+        <div class="node"><span class="dot"></span>review</div>
+        <div class="down"><span class="line"></span><span>评审通过 + squash merge</span></div>
+        <div class="node ok"><span class="dot"></span>done</div>
+        <div class="fail"><b>失败处理：</b>同一失败最多修 2 次；第 3 次 → <b>blocked</b>，写清命令、错误、已试方案与怀疑根因，由人类解锁。</div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">单任务循环</div>
+        <ol class="loop">
+          <li><span class="n">1</span><span>/status 读看板，/next 选任务</span></li>
+          <li><span class="n">2</span><span>context-pack 生成 ≤8k 上下文包</span></li>
+          <li><span class="n">3</span><span>失败测试 → 最小实现 → 模块文档</span></li>
+          <li><span class="n">4</span><span>gate --fast → 提交 → gate --task</span></li>
+          <li><span class="n">5</span><span>评审 → squash merge → push（人工批准）</span></li>
+        </ol>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">风险 lane</div>
+        <div class="lane">
+          <div class="lane-row"><span class="risk low">low</span><span class="lane-text">builder + reviewer</span></div>
+          <div class="lane-row"><span class="risk normal">normal</span><span class="lane-text">加 verifier 独立跑门禁</span></div>
+          <div class="lane-row"><span class="risk high">high</span><span class="lane-text">完整流程 + 人工批准</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span><b>github.com/yhemeo613/Z_TianShu</b> · Apache-2.0 · 48 个框架回归测试</span>
+    <span>宪法 → 工单 → 上下文 → 门禁 → 评审 → 合并 → 证据</span>
+  </div>
+</body>
+</html>
