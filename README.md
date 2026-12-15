@@ -1,5 +1,7 @@
 # Agent 自主开发工程架子（工具无关）
 
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+
 一个可挂载到任何项目的 **Agent 自主开发体系**：任务工单驱动、门禁强制、角色分工、跨工具通用。
 
 本仓库当前是**纯流程编排架子**，未挂载具体项目。挂载项目时，把代码放到仓库根（或 `apps/`、`packages/` 等任意形态），补上规格文档与任务工单，Agent 即可按流程自主交付。
@@ -85,3 +87,13 @@ node agent/scripts/metrics.mjs                # 流程度量 + token 估算
 - **Token 效率**：context-pack 精确抽取规格；gate 默认摘要 + 日志落盘；角色只读清单与输出上限；按风险 lane 裁剪角色。
 - **证据可审计**：状态流转写入 `history`，门禁结果落盘 `agent/runs/`，token 估算写入 `usage.json`，度量可从 `history` 复算。
 - **人工介入点**：阶段规划、schema/迁移、新增依赖、权限与安全、高风险合并、push 批准、发布。
+
+## 六、许可证
+
+本项目以 [Apache License 2.0](LICENSE) 开源，版权声明见 [NOTICE](NOTICE)。
+
+- 允许商用、修改、再分发，需保留版权、许可证与 NOTICE 声明；
+- 包含明确的专利授权，并禁止使用项目商标暗示背书；
+- 按"现状"提供，不附带任何明示或暗示担保。
+
+欢迎通过 Issue / Pull Request 参与共建；提交贡献即表示同意以同一许可证授权。

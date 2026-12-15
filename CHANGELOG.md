@@ -13,6 +13,7 @@
 
 ### 变更
 
+- 以 Apache-2.0 许可开源：新增 `LICENSE`、`NOTICE`，`package.json` 增加 `license` 字段，README 补充许可证章节。
 - 文档回写从 planner 并入 builder：代码、测试、模块文档与 CHANGELOG 一起进入最终树；例行任务只跑一次全量 gate。
 - planner 改为按需启动（拆任务/改规格/ADR/`/sync-docs` 巡检）。
 - 角色增加上下文预算与输出上限：orchestrator 不读代码/diff；reviewer 先 `diff --stat` 再按文件看 hunk；verifier 只读证据与失败日志尾部。
