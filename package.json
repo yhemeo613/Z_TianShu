@@ -1,6 +1,6 @@
 {
   "name": "tianshu-agent-framework",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "description": "工具无关的 Agent 自主开发流程编排体系（任务工单 · 门禁 · 角色 · 命令）",
   "engines": {
@@ -10,9 +10,12 @@
     "board": "node agent/scripts/board.mjs",
     "board:check": "node agent/scripts/board.mjs --check",
     "board:check:strict": "node agent/scripts/board.mjs --check --strict",
+    "lint": "node agent/scripts/board.mjs --check --strict",
     "gate": "node agent/scripts/gate.mjs",
     "gate:fast": "node agent/scripts/gate.mjs --fast",
+    "test:unit": "node agent/scripts/test-framework.mjs",
     "test:framework": "node agent/scripts/test-framework.mjs",
+    "context:pack": "node agent/scripts/context-pack.mjs",
     "secret:scan": "node agent/scripts/secret-scan.mjs",
     "metrics": "node agent/scripts/metrics.mjs"
   }

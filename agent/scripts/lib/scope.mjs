@@ -115,5 +115,17 @@ export function checkScope({ task, files, diffLines }) {
     }
   }
 
+  if (task.risk === 'low') {
+    if (risky.length > 0) {
+      errors.push(`risk=low 任务不得改动高风险路径（命中：${risky.join('、')}）；请提升 risk 或拆任务。`)
+    }
+    if (dependencyFiles.length > 0) {
+      errors.push(`risk=low 任务不得改动依赖清单：${dependencyFiles.join(', ')}；请提升 risk。`)
+    }
+    if (subjectFiles.length > 2) {
+      warnings.push(`risk=low 任务改动 ${subjectFiles.length} 个文件（建议 ≤2），请确认是否应提升 risk。`)
+    }
+  }
+
   return { errors, warnings, subjectFiles }
 }

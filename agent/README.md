@@ -5,8 +5,8 @@
 ```
 agent/
 ├─ tasks/       任务工单 JSON（协议 README.md · 模板 TEMPLATE.md）
-├─ scripts/     board.mjs 看板 · gate.mjs 门禁 · secret-scan.mjs · metrics.mjs（纯 Node）
-│  ├─ lib/      glob / anchors / git / tasks / scope / secrets（可测试纯逻辑）
+├─ scripts/     board.mjs 看板 · gate.mjs 门禁 · context-pack.mjs 上下文包 · secret-scan.mjs · metrics.mjs（纯 Node）
+│  ├─ lib/      glob / anchors / git / tasks / scope / secrets / context / tokens / usage（可测试纯逻辑）
 │  └─ tests/    node:test 回归测试
 ├─ roles/       5 个角色定义：orchestrator / builder / verifier / reviewer / planner
 └─ commands/    5 个命令流程：status / next / verify / review / sync-docs

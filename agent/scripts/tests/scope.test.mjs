@@ -85,3 +85,31 @@ test('scope: 任务文件与证据目录不计入预算', () => {
   assert.deepEqual(result.errors, [])
   assert.deepEqual(result.subjectFiles, [])
 })
+
+test('scope: risk=low 不得改动高风险路径或依赖清单', () => {
+  const risky = task({
+    risk: 'low',
+    scope: { allow: ['.github/**'], deny: [] },
+    approvals: { security: 'human approved' },
+  })
+  const riskyResult = checkScope({ task: risky, files: ['.github/workflows/ci.yml'], diffLines: 1 })
+  assert.match(riskyResult.errors.join('\n'), /risk=low.*高风险路径/)
+
+  const dependency = task({
+    risk: 'low',
+    scope: { allow: ['pnpm-lock.yaml'], deny: [] },
+    allowDependencyChanges: true,
+    approvals: { dependencies: 'human approved' },
+  })
+  const dependencyResult = checkScope({ task: dependency, files: ['pnpm-lock.yaml'], diffLines: 1 })
+  assert.match(dependencyResult.errors.join('\n'), /risk=low.*依赖清单/)
+})
+
+test('scope: risk=low 超过 2 个文件给 warning', () => {
+  const result = checkScope({
+    task: task({ risk: 'low', scope: { allow: ['src/**'], deny: [] } }),
+    files: ['src/a.ts', 'src/b.ts', 'src/c.ts'],
+    diffLines: 3,
+  })
+  assert.match(result.warnings.join('\n'), /risk=low.*2/)
+})

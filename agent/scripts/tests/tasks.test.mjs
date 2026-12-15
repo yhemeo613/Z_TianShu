@@ -121,3 +121,17 @@ test('tasks: 文件名与 id 不一致失败', () => {
   const report = check([baseTask({ file: 'wrong.json' })])
   assert.match(report.errors.join('\n'), /文件名应与 id 一致/)
 })
+
+test('tasks: risk 只允许 low/normal/high', () => {
+  const ok = check([baseTask({ risk: 'low' })])
+  assert.deepEqual(ok.errors, [])
+  const bad = check([baseTask({ risk: 'urgent' })])
+  assert.match(bad.errors.join('\n'), /risk 必须是 low \/ normal \/ high/)
+})
+
+test('tasks: acceptanceChecks 可选，但与 acceptance 等长', () => {
+  const ok = check([baseTask({ acceptanceChecks: ['a', 'b', 'c'] })])
+  assert.deepEqual(ok.errors, [])
+  const bad = check([baseTask({ acceptanceChecks: ['a'] })])
+  assert.match(bad.errors.join('\n'), /acceptanceChecks 必须是数组且与 acceptance 等长/)
+})

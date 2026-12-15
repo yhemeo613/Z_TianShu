@@ -5,7 +5,7 @@ roles: orchestrator
 
 > 工具无关的命令流程（唯一事实源）。各工具的斜杠命令（`.opencode/commands/`、`.claude/commands/`、`.zcode/skills/` 等）只是指向本文件的薄适配层。
 
-运行 `node agent/scripts/board.mjs`，然后用不超过 15 行汇总：
+运行 `node agent/scripts/board.mjs --json`（机器可读，避免解析大段文本），然后用不超过 15 行汇总：
 
 1. 各状态任务数量
 2. 当前 `in_progress`（含 owner、已进行时长）

@@ -1,5 +1,29 @@
 # CHANGELOG
 
+## 0.4.0 — 2026-12-15
+
+### 新增
+
+- `context-pack.mjs`：按 `specRefs` 锚点精确抽取规格章节，附模块现状、scope 文件清单与 git 现场；输出 `agent/runs/<id>/context.md`，默认 8000 tokens 预算，`--strict` 超预算失败。
+- 门禁摘要模式：默认只打印步骤状态/耗时/失败摘要，全量 stdout/stderr 落盘 `agent/runs/<id>/logs/<step>.log`；`--verbose` 恢复全量输出。
+- 任务 `risk` lane（low/normal/high）：low 不得改动高风险路径或依赖清单，gate 直接拒绝；normal/high 保留独立 verifier。
+- 可选 `acceptanceChecks`：与 `acceptance` 等长，为 verifier 提供测试名/命令线索。
+- token 用量估算：context-pack 与 gate 写入 `agent/runs/<id>/usage.json`，`metrics.mjs` 汇总 context/gate 日志 token。
+- 框架自托管 scripts：`lint`（board strict）、`test:unit`（框架回归）、`context:pack`。
+
+### 变更
+
+- 文档回写从 planner 并入 builder：代码、测试、模块文档与 CHANGELOG 一起进入最终树；例行任务只跑一次全量 gate。
+- planner 改为按需启动（拆任务/改规格/ADR/`/sync-docs` 巡检）。
+- 角色增加上下文预算与输出上限：orchestrator 不读代码/diff；reviewer 先 `diff --stat` 再按文件看 hunk；verifier 只读证据与失败日志尾部。
+- `docs/09` 增加 quiet 测试脚本建议，降低测试输出噪声。
+- 框架回归测试增至 48 个用例，覆盖 context 抽取、token 估算、usage 汇总、risk 校验与 gate 摘要 CLI。
+
+### 修复
+
+- CLI 测试的“未挂载项目”用例改在临时目录执行，避免 `test:unit` 与 `gate --fast` 形成递归。
+- `agent/runs/` 下的日志与 usage 继续不入 git。
+
 ## 0.3.0 — 2026-12-14
 
 ### 新增

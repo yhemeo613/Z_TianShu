@@ -1,0 +1,85 @@
+{
+  "id": "P0-006",
+  "title": "Token 优化：门禁摘要 / 上下文包 / 角色裁剪 / 流程合并 / 度量",
+  "phase": "P0",
+  "module": "framework",
+  "framework": true,
+  "status": "done",
+  "priority": 1,
+  "risk": "normal",
+  "dependsOn": [],
+  "specRefs": [
+    "docs/08-Agent自主开发体系.md#5-执行循环",
+    "docs/08-Agent自主开发体系.md#9-测试与验收门禁",
+    "docs/09-多语言挂载指南.md#2-门禁接口契约"
+  ],
+  "scope": {
+    "allow": [
+      "AGENTS.md",
+      "README.md",
+      "CHANGELOG.md",
+      "package.json",
+      "agent/**",
+      "docs/**",
+      ".opencode/**",
+      ".claude/**",
+      ".zcode/**",
+      ".cursor/**",
+      "GEMINI.md",
+      "CLAUDE.md",
+      "opencode.jsonc"
+    ],
+    "deny": [
+      ".env*",
+      "secrets/**"
+    ]
+  },
+  "acceptance": [
+    "gate 默认摘要模式：stdout 只输出步骤状态/耗时/失败摘要，全量输出落盘 agent/runs/<id>/logs/<step>.log；--verbose 恢复全量输出；skip/零测试检测与门禁严格度不变",
+    "新增 context-pack.mjs：按 specRefs 锚点精确抽取章节，附模块现状、scope 文件清单与 git 现场，输出 agent/runs/<id>/context.md 并估算 token；--strict 超预算失败",
+    "角色与命令落实上下文预算：orchestrator 不读代码/diff，builder 写模块文档与 CHANGELOG，planner 仅在拆单/规格/ADR 时启动，每任务只跑一次全量 gate",
+    "任务 schema 支持可选 risk（low/normal/high）与 acceptanceChecks；board 校验取值，gate 拒绝 risk=low 却改动高风险路径或依赖清单的任务",
+    "context-pack 与 gate --task 写入 agent/runs/<id>/usage.json（context/gate 日志 token 估算），metrics 汇总 token 估算",
+    "框架回归测试覆盖 context 抽取、token 估算、usage 汇总、risk 校验与 gate 摘要 CLI；test-framework 全绿",
+    "AGENTS.md、docs/08、docs/09、任务 README/TEMPLATE、README、CHANGELOG 与 docs/modules/framework.md 同步更新，无失效命令",
+    "node agent/scripts/gate.mjs --task P0-006 通过（含 board strict、框架测试、context-pack strict 与 scope/预算/审批）"
+  ],
+  "acceptanceChecks": [
+    "node agent/scripts/gate.mjs --list（含摘要/--verbose 说明）",
+    "node agent/scripts/context-pack.mjs --task P0-006 --strict",
+    "grep context-pack agent/commands/next.md；grep 模块文档 agent/roles/builder.md",
+    "node agent/scripts/test-framework.mjs（risk 与 acceptanceChecks 用例）",
+    "node agent/scripts/metrics.mjs（Token 估算段）",
+    "node agent/scripts/test-framework.mjs（48 用例全绿）",
+    "node agent/scripts/board.mjs --check --strict",
+    "node agent/scripts/gate.mjs --task P0-006"
+  ],
+  "verify": [
+    "node agent/scripts/board.mjs --check --strict",
+    "node agent/scripts/gate.mjs --list",
+    "node agent/scripts/context-pack.mjs --task P0-006 --strict"
+  ],
+  "estimate": "3d",
+  "owner": "zcode-main",
+  "attempts": 0,
+  "claimedAt": "2026-12-15T02:22:00Z",
+  "completedAt": "2026-12-15T02:33:33Z",
+  "history": [
+    { "status": "backlog", "at": "2026-12-15T02:20:00Z" },
+    { "status": "ready", "at": "2026-12-15T02:21:00Z" },
+    { "status": "in_progress", "at": "2026-12-15T02:22:00Z" },
+    { "status": "verify", "at": "2026-12-15T02:32:50Z" },
+    { "status": "review", "at": "2026-12-15T02:33:21Z" },
+    { "status": "done", "at": "2026-12-15T02:33:33Z" }
+  ],
+  "budgetOverride": {
+    "files": 60,
+    "lines": 5000,
+    "reason": "Token 优化横跨门禁、上下文包、任务 schema、角色/命令、文档与测试，单任务覆盖 P0/P1/P2 全链路",
+    "approvedBy": "user 2026-12-15 direct instruction: 帮我改吧，全部改了，按照你的想法"
+  },
+  "approvals": {
+    "security": "用户 2026-12-15 直接指示：调整角色上下文预算、门禁输出与流程编排；不改变 deny/ask 安全边界"
+  },
+  "notes": "用户直接批准全部改动。不新增依赖；不改变 secret-scan/scope-check 的强制性与权限 deny/ask 边界。"
+}

@@ -40,7 +40,7 @@ Agent 自主开发翻车，几乎都逃不出这五类：
 | 角色 | OpenCode Agent | 模式 | 能做什么 | 不能做什么 |
 |---|---|---|---|---|
 | 调度者 | `orchestrator` | primary | 读看板、选任务、派发、更新任务状态、squash merge、push（ask）、汇总 | 不改业务代码 |
-| 规划者 | `planner` | subagent | 拆任务、补验收、写任务 JSON、同步文档 | 不改业务代码 |
+| 规划者 | `planner` | subagent | 拆任务、补验收、写任务 JSON、按需同步文档/ADR | 不改业务代码 |
 | 构建者 | `builder` | primary/subagent | 在任务范围内写代码、写测试、本地提交 | 不推代码、不改迁移、不加依赖 |
 | 验证者 | `verifier` | subagent | 跑门禁、跑 E2E、复现失败、输出报告 | 不改任何文件 |
 | 评审者 | `reviewer` | subagent | 读 diff、按清单评审、给分级意见 | 不改任何文件 |
@@ -56,7 +56,7 @@ Agent 自主开发翻车，几乎都逃不出这五类：
 | 评审 | A | C | C | R | I |
 | 合并 | R | - | C | C | A（高风险） |
 | 推送 | R（ask） | - | - | - | A（批准） |
-| 文档同步 | A | C | - | C | I |
+| 文档同步 | A | R | - | C | I |
 
 ---
 
@@ -74,26 +74,23 @@ Agent 自主开发翻车，几乎都逃不出这五类：
 
 **规则**
 
+- 开工先运行 `node agent/scripts/context-pack.mjs --task <id>`：只抽取 `specRefs` 章节、模块现状、scope 清单与 git 现场，默认预算 8000 tokens。
 - 禁止"把整个 `docs/` 读一遍"再开工；按 `specRefs` 精准加载。
-- 禁止"把整个 `apps/` 读一遍"；先 `glob` 目录，再 `grep` 符号，再读文件。
+- 禁止"把整个 `apps/` 读一遍"；先 `glob` 目录，再 `grep` 符号，再按行范围读文件（单文件一次 ≤200 行）。
 - 上下文超过预算 → 任务拆小，而不是硬塞。
 - Builder 在提交说明里必须写 `Spec: docs/项目规格.md#章节`，证明读过。
 
 ### 3.2 上下文包（Context Pack）
 
-每个任务开工前，由 orchestrator 生成一段固定结构：
+每个任务开工前由 orchestrator 生成，落盘为 `agent/runs/<id>/context.md`，后续角色只读这一个文件 + 按需源码：
 
-```md
-## Task P1-003 · 需求 CRUD
-- 目标：实现需求创建/编辑/关闭，含状态机与审计
-- 规范：docs/项目规格.md#功能模块、docs/架构.md#分层
-- 允许改动：apps/api/src/modules/story/**、apps/web/src/views/product/story/**
-- 禁止改动：prisma/migrations/**、packages/contracts/**
-- 依赖：P1-002（产品 CRUD）已完成
-- 验收：见任务 JSON 的 acceptance
-- 验证：node agent/scripts/gate.mjs --task P1-003（scope/预算/密钥/审批 + verify）
-- 已知坑：需求变更必须生成版本快照；删除前校验关联任务
+```bash
+node agent/scripts/context-pack.mjs --task P1-003
+# 输出：agent/runs/P1-003/context.md
+# 估算：约 1.5k tokens · specRefs 2 · scope 文件 6
 ```
+
+内容固定为：任务字段、验收（可带 `acceptanceChecks` 证据线索）、verify、`specRefs` 精确章节、模块现状、scope 文件清单、git 现场。它是**确定性抽取**，不改写规格原文；超出 `--max-tokens` 时告警，`--strict` 直接失败。
 
 ### 3.3 防漂移三件套
 
@@ -129,6 +126,7 @@ Agent 自主开发翻车，几乎都逃不出这五类：
   "module": "story",
   "status": "in_progress",
   "priority": 1,
+  "risk": "normal",
   "dependsOn": ["P1-002"],
   "specRefs": ["docs/项目规格.md#功能模块"],
   "scope": {
@@ -141,6 +139,13 @@ Agent 自主开发翻车，几乎都逃不出这五类：
     "[api] 变更生成 story_version 快照",
     "[web] 列表支持状态筛选与批量关闭",
     "[test] 状态机单测覆盖 5 条非法流转"
+  ],
+  "acceptanceChecks": [
+    "test: story.create",
+    "test: story.status-machine",
+    "test: story.version",
+    "e2e: story-list-filter",
+    "test: story.illegal-transitions"
   ],
   "verify": ["npm run test:unit"],
   "estimate": "2d",
@@ -157,6 +162,7 @@ Agent 自主开发翻车，几乎都逃不出这五类：
 }
 ```
 
+> `risk`：`low`（纯文档/≤2 文件/无高风险路径）、`normal`（默认）、`high`（schema/权限/CI/infra/依赖/跨模块）；`low` 触碰高风险路径或依赖清单会被 gate 拒绝。`acceptanceChecks` 可选，与 `acceptance` 等长，给 verifier 提供测试名/命令线索。
 > 变更依赖需 `allowDependencyChanges: true` + `approvals.dependencies`；改动迁移/schema/CI/infra 需 `approvals.security`；超 8 文件/400 行需 `budgetOverride`。这些字段由 `gate --task` 强制执行。
 
 ### 4.3 状态机
@@ -186,14 +192,16 @@ stateDiagram-v2
 - [ ] 范围（allow/deny）明确
 - [ ] 不超过粒度上限（超限已有 budgetOverride 与批准）
 - [ ] 风险改动已有 `approvals.security` / `approvals.dependencies`
+- [ ] `risk` lane 已判定（low/normal/high），high 已安排人工批准
 
 ### 4.5 领取协议
 
 1. 选 `status=ready` 且依赖全部 `done` 的最高优先级任务。
 2. 将 `status` 改为 `in_progress`，写 `owner`、`claimedAt`，`attempts` 保留，向 `history` 追加记录。
-3. 建分支/工作树：`task/<id>`。
-4. 同一 builder 同时只能有 1 个 `in_progress`；board 默认强制 WIP=1。
-5. 心跳：`claimedAt` 超过 90 分钟无进展 → 追加 history 回到 `ready`，在 notes 记录原因。
+3. 运行 `context-pack.mjs --task <id>` 生成 `agent/runs/<id>/context.md`。
+4. 建分支/工作树：`task/<id>`。
+5. 同一 builder 同时只能有 1 个 `in_progress`；board 默认强制 WIP=1。
+6. 心跳：`claimedAt` 超过 90 分钟无进展 → 追加 history 回到 `ready`，在 notes 记录原因。
 
 ---
 
@@ -201,23 +209,27 @@ stateDiagram-v2
 
 ```mermaid
 flowchart TD
-  A[/status 读看板/] --> B{有 ready?}
+  A[/status 读看板 --json/] --> B{有 ready?}
   B -- 否 --> Z[等待/请求人类]
   B -- 是 --> C[领取任务 + 建 worktree]
-  C --> D[加载 Context Pack]
-  D --> E[先写失败测试]
-  E --> F[最小实现]
-  F --> G[本地快检 gate --fast]
+  C --> D[context-pack 生成上下文包]
+  D --> L{risk lane}
+  L -- low --> E[先写失败测试]
+  L -- normal/high --> E
+  E --> F[最小实现 + 更新模块文档/CHANGELOG]
+  F --> G[gate --fast]
   G -- 失败 --> F
-  G -- 通过 --> H[提交 + 发起评审]
-  H --> I[verifier 跑全量门禁]
-  I -- 失败 --> J{attempts < 2?}
+  G -- 通过 --> H[提交]
+  H --> I{normal/high?}
+  I -- 是 --> V[verifier 一次 gate --task]
+  I -- 否 --> W[reviewer 核对验收证据]
+  V -- 失败 --> J{attempts < 2?}
   J -- 是 --> F
   J -- 否 --> K[blocked + 失败报告]
-  I -- 通过 --> L[reviewer 评审]
-  L -- 打回 --> J
-  L -- 通过 --> P[planner 回写文档/CHANGELOG]
-  P --> M{高风险?}
+  V -- 通过 --> R[reviewer 评审]
+  W --> R
+  R -- 打回 --> J
+  R -- 通过 --> M{high / 高风险?}
   M -- 是 --> N[人类批准]
   M -- 否 --> O[squash merge + push（人类批准）]
   N --> O
@@ -225,17 +237,19 @@ flowchart TD
   Q --> A
 ```
 
+> `planner` 不再参与例行文档回写：模块文档与 CHANGELOG 由 builder 在实现阶段写入最终树；planner 只在拆新任务、改规格、写 ADR 或 `/sync-docs` 巡检时启动。
+
 ### 5.1 每步的硬规则
 
 | 步骤 | 硬规则 |
 |---|---|
-| 领取 | 只领一个；先读 spec 再动代码；写 `claimedAt` 与 `history` |
+| 领取 | 只领一个；先跑 `context-pack` 再动代码；写 `claimedAt` 与 `history` |
 | 测试先行 | 领域规则必须先有失败测试（红灯） |
-| 实现 | 小步提交，每个 commit 可编译 |
-| 快检 | `gate --fast`（密钥 + lint + typecheck + unit）≤ 3 分钟 |
-| 全量门禁 | `gate --task <id>`：scope/预算/密钥/审批 + G0–G4 + verify |
-| 评审 | 只看 diff + 任务验收 + `agent/runs/<id>/gate-latest.json` |
-| 文档 | planner 在任务分支回写模块文档与 CHANGELOG，先于合并 |
+| 实现 | 小步提交，每个 commit 可编译；文档与代码同分支 |
+| 快检 | `gate --fast`（密钥 + lint + typecheck + unit）≤ 3 分钟；默认摘要输出 |
+| 全量门禁 | normal/high 由 verifier 对最终树只跑一次 `gate --task <id>`：scope/预算/密钥/审批 + G0–G4 + verify |
+| 评审 | 先 `git diff --stat`，再按文件看 `-U3` diff；不读未改动文件 |
+| 文档 | builder 在任务分支更新模块文档与 CHANGELOG，先于全量门禁 |
 | 合并 | orchestrator 执行 squash merge，提交信息含任务 ID |
 | 推送 | orchestrator 发起 push，人类批准后执行（每次任务完成必推） |
 | 回写 | 合并后追加 `done` + `completedAt`，跑 `board --check --strict` |
@@ -338,14 +352,20 @@ node agent/scripts/board.mjs --check
 |---|---|
 | 小任务 + worktree | 默认单线；并行是进阶能力，需显式 `--max-wip` 与人类确认无依赖/无同文件 |
 | 任务 DAG | 无依赖任务先并行，关键路径优先 |
-| 快检/全检分离 | 内循环 3 分钟，外循环才跑 E2E |
+| 快检/全检分离 | 内循环 3 分钟，外循环才跑 E2E；每任务只跑一次全量 gate |
+| 门禁摘要 + 日志落盘 | stdout 只留状态与失败摘要，全量输出进 `agent/runs/<id>/logs/`；降 50–90% 门禁噪声 |
+| Context Pack | `context-pack.mjs` 只抽取 specRefs 章节，避免每角色重读整篇 docs；降 10–25% |
+| 角色只读清单 | orchestrator 不读代码/diff；reviewer 只看改动 hunk；输出有行数上限 |
+| 风险 lane | low 走 builder + reviewer；normal/high 才起 verifier；高风险始终完整流程 |
+| 模型分级 | 架构/评审用强模型，verifier/planner 用快模型；按工具支持配置 |
+| 批处理与缓存 | 批量读/改；稳定提示前缀启用 prompt caching；避免重复读同一文件 |
 | 依赖与构建缓存 | pnpm store + Turborepo remote cache |
 | 预置环境 | Docker Compose 一键起 PG/Redis/MinIO |
-| 模型分级 | 架构/评审用强模型，机械改动用快模型 |
-| 上下文包 | 不重复读全仓，减少 token 与时间 |
 | 批量评审 | 同类小任务合并评审，减少等待 |
 
 **不要用"加大并发"解决任务定义不清。** 任务不清，并行只会制造更多冲突。
+
+**模型与工具分级**：不在适配层写死模型 ID（各工具/环境不同），按工具支持配置——orchestrator/reviewer 用强模型，builder 用中/强模型，verifier/planner 用快模型；verifier/reviewer 限制为只读工具（Read/Grep/Glob/Bash），planner 限制为 Read/Write/Edit/Bash。保持 `AGENTS.md`、角色、命令等静态前缀稳定，把任务动态内容放后面，便于 prompt caching。
 
 ---
 
@@ -364,18 +384,19 @@ node agent/scripts/board.mjs --check
 | G5 验收 | 对照 acceptance 逐条 | - | 人工/评审 |
 
 gate 默认每步超时 600 秒，可用 `--timeout` 调整；检测到 skip/零测试直接失败。
+gate 默认摘要模式：stdout 只打印步骤状态、耗时与失败摘要，全量 stdout/stderr 写入 `agent/runs/<id>/logs/<step>.log`；需要看全量时加 `--verbose`。`usage.json` 记录 context 与 gate 日志的 token 估算。
 
 ### 9.2 Definition of Done
 
 - [ ] `gate --task <id>` 通过（含密钥/范围/预算/审批）
 - [ ] 已定义的 G0–G4 全绿；未定义的 G3/G4 在任务 notes 登记为未接入（不算通过）
 - [ ] acceptance 逐条有证据（测试名/截图/接口返回）
-- [ ] 证据已落盘 `agent/runs/<id>/gate-latest.json` 并与最终 diff 对应
+- [ ] 证据已落盘 `agent/runs/<id>/gate-latest.json` 并与最终 diff 对应；全量日志在 `agent/runs/<id>/logs/`
 - [ ] 新增/修改的领域规则有单测
 - [ ] 权限在服务端校验
 - [ ] 写操作有 `action` 审计
 - [ ] 无新增 `any`/`ts-ignore`/`eslint-disable`，无 skip/零测试
-- [ ] 文档与 CHANGELOG 已在任务分支更新
+- [ ] 文档与 CHANGELOG 已由 builder 在任务分支更新
 - [ ] diff ≤ 400 行，文件 ≤ 8 个（超出有 budgetOverride 与批准）
 
 ### 9.3 测试数据
@@ -471,12 +492,14 @@ opencode.jsonc                     # 权限、默认 Agent、实验开关
    └─ sync-docs.md                 # /sync-docs
 agent/
 ├─ tasks/*.json                    # 任务工单（README.md + TEMPLATE.md）
+├─ runs/<id>/                      # 本地证据：gate-latest.json · logs/ · usage.json
 └─ scripts/
    ├─ board.mjs                    # 看板/状态机校验
-   ├─ gate.mjs                     # 门禁（secret/scope/超时/skip/证据）
+   ├─ gate.mjs                     # 门禁（secret/scope/超时/skip/摘要/日志/证据）
+   ├─ context-pack.mjs             # 上下文包（specRefs 精确抽取）
    ├─ secret-scan.mjs              # 独立密钥扫描
-   ├─ metrics.mjs                  # 流程度量
-   ├─ lib/                         # glob/anchors/git/tasks/scope/secrets
+   ├─ metrics.mjs                  # 流程度量 + token 估算
+   ├─ lib/                         # glob/anchors/git/tasks/scope/secrets/context/tokens/usage
    └─ tests/                       # node:test 回归测试
 docs/
 ├─ adr/ADR-002-范围与密钥检查入门禁.md
@@ -491,7 +514,7 @@ docs/
 /next            # 领取并执行下一个任务
 /verify          # 独立跑门禁（子会话）
 /review          # 独立评审 diff（子会话）
-/sync-docs       # 回写模块文档与 CHANGELOG
+/sync-docs       # 按需巡检/补写模块文档与 CHANGELOG（例行文档由 builder 完成）
 ```
 
 ### 13.3 权限要点
@@ -534,13 +557,13 @@ docs/
 ## 15. 一页速查
 
 ```
-领任务 → 读 spec → 写失败测试 → 最小实现 → gate --fast
-      → 提交 → verifier gate --task → reviewer 评审
-      → planner 回写文档 → squash merge → push（人类批准）→ done
+领任务 → context-pack → 写失败测试 → 最小实现 + 文档
+      → gate --fast → 提交 → verifier 一次 gate --task（low 由 builder）
+      → reviewer 评审 → squash merge → push（人类批准）→ done
 ```
 
 **三句话**
 
 1. 任务不超过 2 天、8 个文件、400 行；超限必须审批。
 2. 完成不由 Agent 说，由门禁说；范围、密钥、预算也是门禁说。
-3. 危险动作靠 deny/ask 与 gate 强制，不靠"请小心"。
+3. 上下文最小化：`context-pack` + 按需读取 + 摘要门禁；危险动作靠 deny/ask 与 gate 强制。

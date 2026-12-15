@@ -55,3 +55,13 @@ test('metrics: 无完成任务时比率返回 null', () => {
   assert.equal(metrics.firstPassRate, null)
   assert.equal(metrics.reworkRate, null)
 })
+
+test('metrics: 汇总 usage token 估算', () => {
+  const metrics = computeMetrics(
+    new Map([['P1-001', task()]]),
+    [{ context: { tokensEstimate: 100 }, gate: { logTokensEstimate: 20 } }],
+  )
+  assert.equal(metrics.tokens.contextTokens, 100)
+  assert.equal(metrics.tokens.gateLogTokens, 20)
+  assert.equal(metrics.tokens.totalTokens, 120)
+})

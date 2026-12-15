@@ -16,22 +16,31 @@
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
-import { resolve } from 'node:path'
+import { dirname, relative, resolve } from 'node:path'
 import { collectChanges, git, resolveBaseRef } from './lib/git.mjs'
 import { checkScope } from './lib/scope.mjs'
 import { scanRepository } from './lib/secrets.mjs'
+import { estimateTokens } from './lib/tokens.mjs'
+import { updateUsage, readUsage } from './lib/usage.mjs'
 
 const ROOT = process.cwd()
 const argv = process.argv.slice(2)
 const fast = argv.includes('--fast')
 const listOnly = argv.includes('--list')
 const allowEmpty = argv.includes('--allow-empty')
+const verbose = argv.includes('--verbose')
+const summary = argv.includes('--summary') || !verbose
 const taskIndex = argv.indexOf('--task')
 const taskId = taskIndex >= 0 ? argv[taskIndex + 1] : null
 const runnerIndex = argv.indexOf('--runner')
 const runnerOverride = runnerIndex >= 0 ? argv[runnerIndex + 1] : null
 const timeoutIndex = argv.indexOf('--timeout')
 const timeoutSec = timeoutIndex >= 0 ? Number(argv[timeoutIndex + 1]) : 600
+
+if (taskId !== null && (typeof taskId !== 'string' || !/^[A-Za-z0-9._-]+$/.test(taskId))) {
+  console.error(`✖ 非法任务 ID：${taskId}（只允许字母、数字、点、下划线、连字符）`)
+  process.exit(1)
+}
 
 const STEPS = [
   { key: 'lint', label: 'G0 lint', script: 'lint' },
@@ -106,14 +115,63 @@ function detectSkips(output) {
   return null
 }
 
+function logFilePath(key) {
+  const safe = String(key || 'step').replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/^-+|-+$/g, '') || 'step'
+  return resolve(ROOT, 'agent', 'runs', taskId || '_local', 'logs', `${safe}.log`)
+}
+
+function writeLog(key, label, command, output) {
+  if (!output) return null
+  const file = logFilePath(key)
+  try {
+    mkdirSync(dirname(file), { recursive: true })
+    writeFileSync(file, `# ${label}\n$ ${command}\n\n${output}\n`, 'utf8')
+    return {
+      path: relative(ROOT, file).replace(/\\/g, '/'),
+      bytes: Buffer.byteLength(output, 'utf8'),
+      tokens: estimateTokens(output),
+    }
+  } catch (error) {
+    print(`⚠ 日志写入失败：${error.message}`)
+    return null
+  }
+}
+
+function failureExcerpt(output, maxLines = 40) {
+  const lines = String(output || '').replace(/\r\n/g, '\n').trimEnd().split('\n')
+  return lines.slice(-maxLines).map((line) => (line.length > 400 ? `${line.slice(0, 400)}…` : line))
+}
+
+function printFailure(output, logInfo) {
+  const tail = failureExcerpt(output)
+  if (tail.length > 0 && !(tail.length === 1 && tail[0] === '')) {
+    print(`  ── 失败摘要（最后 ${tail.length} 行）──`)
+    for (const line of tail) print(`  ${line}`)
+  }
+  if (logInfo?.path) print(`  完整日志：${logInfo.path}`)
+}
+
+function testSummary(output) {
+  const text = String(output || '')
+  const failed = /(?:(\d+)\s+failed|FAILED\s*\((\d+)\)|(\d+)\s+failing|#\s*fail\s+(\d+))/i.exec(text)
+  if (failed) {
+    const count = Number(failed[1] || failed[2] || failed[3] || failed[4])
+    if (count > 0) return ` · ${count} failed`
+  }
+  const passed = /(?:(\d+)\s+passed|Tests:\s+(\d+)\s+passed|(\d+)\s+tests?\s+passed|(\d+)\s+passing|#\s*pass\s+(\d+))/i.exec(text)
+  if (passed) return ` · ${passed[1] || passed[2] || passed[3] || passed[4] || passed[5]} passed`
+  return ''
+}
+
 function run(label, command, opts = {}) {
   const started = Date.now()
   print(`\n▶ ${label}`)
   print(`  $ ${command}`)
 
+  const capture = Boolean(opts.capture || summary)
   const result = spawnSync(command, {
     cwd: ROOT,
-    stdio: opts.capture ? ['ignore', 'pipe', 'pipe'] : 'inherit',
+    stdio: capture ? ['ignore', 'pipe', 'pipe'] : 'inherit',
     shell: true,
     env: process.env,
     timeout: timeoutSec * 1000,
@@ -121,16 +179,25 @@ function run(label, command, opts = {}) {
     maxBuffer: MAX_BUFFER,
   })
   const seconds = ((Date.now() - started) / 1000).toFixed(1)
-  const output = opts.capture ? `${result.stdout ?? ''}${result.stderr ?? ''}` : ''
-  if (opts.capture) process.stdout.write(output)
+  const output = capture ? `${result.stdout ?? ''}${result.stderr ?? ''}` : ''
+  const logInfo = summary ? writeLog(opts.key || label, label, command, output) : null
+  if (!summary && opts.capture && output) process.stdout.write(output)
 
-  const record = { label, command, ok: false, code: result.status, durationMs: Date.now() - started }
+  const record = {
+    label,
+    command,
+    ok: false,
+    code: result.status,
+    durationMs: Date.now() - started,
+    ...(logInfo ? { log: logInfo.path, logBytes: logInfo.bytes, logTokens: logInfo.tokens } : {}),
+  }
 
   if (result.error) {
     const timedOut = result.error.code === 'ETIMEDOUT' || result.signal === 'SIGTERM'
     print(timedOut
       ? `✖ ${label} 超时（>${timeoutSec}s，${seconds}s）`
       : `✖ ${label} 无法执行：${result.error.message}（${seconds}s）`)
+    if (summary) printFailure(output, logInfo)
     timeline.push({ ...record, error: timedOut ? 'timeout' : result.error.message })
     return { ok: false, durationMs: record.durationMs }
   }
@@ -139,12 +206,14 @@ function run(label, command, opts = {}) {
     const silent = SILENT_FAIL_PATTERNS.find((pattern) => pattern.regex.test(output))
     if (silent) {
       print(`❌ ${label}（退出码 0 但疑似静默失败：${silent.name}，${seconds}s）`)
+      if (summary) printFailure(output, logInfo)
       timeline.push({ ...record, error: `silent-fail: ${silent.name}` })
       return { ok: false, durationMs: record.durationMs }
     }
     const zero = detectZeroTests(output)
     if (zero) {
       print(`❌ ${label}（退出码 0 但未执行测试：${zero}，${seconds}s）`)
+      if (summary) printFailure(output, logInfo)
       timeline.push({ ...record, error: 'zero-tests' })
       return { ok: false, durationMs: record.durationMs }
     }
@@ -154,25 +223,58 @@ function run(label, command, opts = {}) {
     const skipped = detectSkips(output)
     if (skipped) {
       print(`❌ ${label}（检测到 ${skipped.count} 个跳过测试，违反"不跳过测试"铁律，${seconds}s）`)
+      if (summary) printFailure(output, logInfo)
       timeline.push({ ...record, error: `skipped: ${skipped.count}` })
       return { ok: false, durationMs: record.durationMs }
     }
   }
 
   const ok = result.status === 0
-  print(ok ? `✅ ${label}（${seconds}s）` : `❌ ${label}（退出码 ${result.status}，${seconds}s）`)
+  if (!ok && summary) printFailure(output, logInfo)
+  const suffix = summary && opts.test && ok ? testSummary(output) : ''
+  print(ok ? `✅ ${label}（${seconds}s${suffix}）` : `❌ ${label}（退出码 ${result.status}，${seconds}s）`)
   timeline.push({ ...record, ok })
   return { ok, durationMs: record.durationMs, output }
+}
+
+function writeUsage(data) {
+  if (!taskId) return
+  const steps = Array.isArray(data.steps) ? data.steps : []
+  const logTokens = steps.reduce((sum, step) => sum + (Number(step.logTokens) || 0), 0)
+  const logBytes = steps.reduce((sum, step) => sum + (Number(step.logBytes) || 0), 0)
+  const existing = readUsage(ROOT, taskId)
+  const prior = existing?.gate || {}
+  updateUsage(ROOT, taskId, {
+    gate: {
+      runs: (Number(prior.runs) || 0) + 1,
+      lastMode: data.mode,
+      lastResult: data.result,
+      lastReason: data.reason || null,
+      lastRunLogTokens: logTokens,
+      lastRunLogBytes: logBytes,
+      logTokensEstimate: (Number(prior.logTokensEstimate) || 0) + logTokens,
+      logBytes: (Number(prior.logBytes) || 0) + logBytes,
+      updatedAt: new Date().toISOString(),
+    },
+  })
 }
 
 function writeEvidence(data) {
   if (!taskId) return
   const dir = resolve(ROOT, 'agent', 'runs', taskId)
   const file = resolve(dir, 'gate-latest.json')
+  const steps = Array.isArray(data.steps) ? data.steps : []
+  const evidence = {
+    ...data,
+    quiet: summary,
+    logs: steps.filter((step) => step.log).map((step) => ({ label: step.label, path: step.log })),
+  }
   try {
     mkdirSync(dir, { recursive: true })
-    writeFileSync(file, `${JSON.stringify(data, null, 2)}\n`, 'utf8')
+    writeFileSync(file, `${JSON.stringify(evidence, null, 2)}\n`, 'utf8')
+    writeUsage(evidence)
     print(`\n证据：${file}`)
+    if (summary) print('输出：摘要模式（完整日志见 agent/runs/<id>/logs/；--verbose 看全量）')
   } catch (error) {
     print(`\n⚠ 证据写入失败：${error.message}`)
   }
@@ -216,6 +318,9 @@ function main() {
     print('内置检查：')
     print('  - secret-scan：零依赖密钥扫描（始终执行）')
     print('  - scope-check：任务范围/预算/依赖/高风险审批（--task 时执行）')
+    print('\n输出模式：')
+    print('  - 默认摘要：只打印步骤状态与失败摘要，完整日志写 agent/runs/<id>/logs/')
+    print('  - --verbose：打印全部命令输出')
     print('\n门禁脚本：')
     for (const step of STEPS) {
       const scriptName = resolveScript(scripts, step)
@@ -226,6 +331,7 @@ function main() {
 
   print('工程门禁')
   print(`模式：${fast ? '快速（G0 + G1）' : '全量（G0–G4）'}${taskId ? ` · 任务 ${taskId}` : ''}`)
+  print(`输出：${summary ? '摘要（--verbose 全量）' : '全量'}`)
   print(`超时：每步 ${timeoutSec}s`)
 
   let failed = 0
@@ -335,7 +441,12 @@ function main() {
     const result = run(
       step.label,
       `${runner} run ${scriptName}`,
-      { capture: Boolean(step.test), detectSilentFail: Boolean(step.test), test: Boolean(step.test) },
+      {
+        key: step.key,
+        capture: Boolean(step.test),
+        detectSilentFail: Boolean(step.test),
+        test: Boolean(step.test),
+      },
     )
     if (!result.ok) {
       failed++
@@ -354,7 +465,11 @@ function main() {
         skipped++
         continue
       }
-      const result = run(`task ${task.id}`, command, { capture: true, detectSilentFail: true })
+      const result = run(`task ${task.id}`, command, {
+        key: `task-verify-${taskVerify.length + 1}`,
+        capture: true,
+        detectSilentFail: true,
+      })
       taskVerify.push({ command, ok: result.ok })
       if (!result.ok) {
         failed++

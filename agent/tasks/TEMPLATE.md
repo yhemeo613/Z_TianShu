@@ -11,6 +11,7 @@
   "module": "模块名",
   "status": "backlog",
   "priority": 1,
+  "risk": "normal",
   "dependsOn": [],
   "specRefs": ["docs/项目规格.md#章节锚点"],
   "scope": {
@@ -21,6 +22,11 @@
     "验收 1：可观察的结果（测试名 / 接口返回 / 界面状态）",
     "验收 2：边界或降级行为",
     "验收 3：文档或迁移回写"
+  ],
+  "acceptanceChecks": [
+    "test: 对应单测名",
+    "test: 边界用例名",
+    "docs/modules/<module>.md 已更新"
   ],
   "verify": ["npm run test:unit"],
   "estimate": "0.5d",
@@ -68,6 +74,8 @@
 - [ ] `specRefs` 指向的文件真实存在，锚点能在文档中定位
 - [ ] `scope.allow` 覆盖且只覆盖本任务要改的文件；`scope.deny` 写清不可越界区域
 - [ ] 验收 3–8 条，每条都能用命令、测试名或界面状态证伪
+- [ ] `acceptanceChecks`（可选）与 `acceptance` 等长，给 verifier 证据线索
+- [ ] `risk` 已标注：low/normal/high；low 不碰高风险路径与依赖清单
 - [ ] `verify` 是可直接执行的命令，不包含 `gate --task` 自身（避免递归）
 - [ ] 粒度落在 0.5–2 人日、≤ 8 个文件、≤ 400 行 diff、只涉及 1 个模块
 - [ ] 新增依赖写 `allowDependencyChanges` + `approvals.dependencies`

@@ -10,11 +10,12 @@
 
 ## 1. 开工前必读（按顺序）
 
-1. 当前任务 `specRefs` 指向的 `docs/` 章节（未挂载项目规格时，以任务工单为目标与验收的唯一事实源）
-2. `agent/tasks/README.md` — 任务工单协议
-3. 相关模块现有代码：先 `glob` 目录，再 `grep` 符号，最后读文件
+1. `node agent/scripts/context-pack.mjs --task <id>` 生成/读取上下文包（只抽取 `specRefs` 章节、模块现状、scope 清单与 git 现场）
+2. 当前任务 `specRefs` 指向的 `docs/` 章节（未挂载项目规格时，以任务工单为目标与验收的唯一事实源）
+3. `agent/tasks/README.md` — 任务工单协议
+4. 相关模块现有代码：先 `glob` 目录，再 `grep` 符号，最后按行范围读文件
 
-**未读 spec 不得写代码。** 禁止一次性通读整个代码库。
+**未读 spec 不得写代码。** 禁止一次性通读整个代码库或 `docs/`；单文件一次读取 ≤200 行。
 
 ## 2. 铁律（违反即回滚）
 
@@ -31,18 +32,22 @@
 11. 行为变更先改文档，再改代码；任务结束前更新 `docs/modules/<module>.md`（模板见 `_template.md`），文档必须先于合并进入任务分支。
 12. 不使用各语言"关检查"手段（`@ts-ignore`/`eslint-disable`/`any`、`# type: ignore`/`# noqa`、`#[allow(...)]`、`@SuppressWarnings` 等）掩盖问题，除非任务明确允许并注明原因。
 13. 任务改动必须落在 `scope.allow` 内、不得触碰 `scope.deny`；门禁会拒绝越界、超预算（8 文件/400 行）、未审批的依赖与高风险路径。
+14. 上下文最小化：优先用 `context-pack` 与按需读取；不粘贴全量日志（gate 已落盘 `agent/runs/<id>/logs/`）；角色输出不超过约定行数。
+15. 按风险 lane 派发：`low` 只允许纯文档/≤2 文件且不得触碰高风险路径或依赖清单；`high`（schema/权限/CI/infra/依赖/跨模块）必须走完整流程并人工批准。
 
 ## 3. 工作流
 
 ```
-/status → /next → 写失败测试 → 最小实现 → gate --fast → 提交
-        → /verify（gate --task）→ /review → /sync-docs
-        → 合并 squash（orchestrator）→ push（人类批准）→ done → 下一个
+/status → /next → context-pack → 写失败测试 → 最小实现 → 更新模块文档/CHANGELOG
+        → gate --fast → 提交 → 一次 gate --task（normal/high 由 verifier；low 由 builder）
+        → /review → 合并 squash（orchestrator）→ push（人类批准）→ done → 下一个
 ```
 
 任务状态：`backlog → ready → in_progress → verify → review → done`；失败 → `blocked`。
 同一失败最多修 2 次，第 3 次必须 `blocked`，写清失败命令、错误、已试方案、怀疑根因。
 状态流转必须写入任务 `history`；`claimedAt`/`completedAt` 由 orchestrator 维护，board `--strict` 会校验。
+
+**风险 lane**：`low`（纯文档/≤2 文件/无高风险路径）→ builder + reviewer；`normal` → builder + verifier + reviewer；`high`（schema/权限/CI/infra/依赖/跨模块）→ 完整流程 + 人工批准。例行文档由 builder 回写，planner 只在拆单/规格/ADR 时启动；`/sync-docs` 用于按需巡检。
 
 > 角色定义唯一事实源在 `agent/roles/`，命令流程唯一事实源在 `agent/commands/`。`.opencode/`、`.claude/`、`.zcode/`、`.cursor/` 等目录只是各工具的薄适配层（指针 + 权限配置），不要在其中沉淀流程内容。
 
@@ -50,9 +55,11 @@
 
 ```
 agent/tasks/              任务工单 JSON（协议 README.md · 模板 TEMPLATE.md）
-agent/scripts/            board.mjs 看板 · gate.mjs 门禁 · metrics.mjs 度量
-agent/scripts/lib/        glob / anchors / git / tasks / scope / secrets（可测试的纯逻辑）
+agent/scripts/            board.mjs 看板 · gate.mjs 门禁 · context-pack.mjs 上下文包 · metrics.mjs 度量
+agent/scripts/lib/        glob / anchors / git / tasks / scope / secrets / context / tokens / usage
 agent/scripts/tests/      node:test 回归测试
+agent/runs/<id>/logs/     门禁全量日志（本地，不进 git）
+agent/runs/<id>/usage.json context/gate token 估算（本地，不进 git）
 agent/roles/              角色定义（唯一事实源，工具无关）
 agent/commands/           命令流程（唯一事实源，工具无关）
 docs/modules/_template.md 模块状态文档模板（DoD 要求回写）
@@ -66,17 +73,19 @@ docs/                     项目规格（挂载项目时填充）
 ```bash
 node agent/scripts/board.mjs                 # 看板与依赖校验
 node agent/scripts/board.mjs --check --strict # CI：warning 也视为失败
+node agent/scripts/context-pack.mjs --task P1-003 # 上下文包（默认预算 8000 tokens）
 node agent/scripts/gate.mjs --fast           # 快速门禁（G0 + G1，含密钥/范围检查）
-node agent/scripts/gate.mjs                  # 全量门禁（G0–G4）
-node agent/scripts/gate.mjs --task P1-003    # 按任务：范围/预算/审批 + verify 命令
+node agent/scripts/gate.mjs                  # 全量门禁（G0–G4，默认摘要输出）
+node agent/scripts/gate.mjs --task P1-003    # 按任务：范围/预算/审批 + verify + 证据
+node agent/scripts/gate.mjs --task P1-003 --verbose # 全量命令输出（默认只打印失败摘要）
 node agent/scripts/gate.mjs --runner npm     # 显式指定 runner（默认自动检测 pnpm→npm）
 node agent/scripts/gate.mjs --timeout 300    # 单步超时（秒，默认 600）
 node agent/scripts/gate.mjs --allow-empty    # 仅未挂载项目/框架 CI 使用
 node agent/scripts/test-framework.mjs        # 框架自身回归测试
-node agent/scripts/metrics.mjs               # 周期/一次通过率/返工率/阻塞率
+node agent/scripts/metrics.mjs               # 周期/通过率/返工/阻塞 + token 估算
 ```
 
-门禁内置且不可跳过：`secret-scan`（密钥）、`scope-check`（越界/预算/依赖/高风险审批）、skip/零测试检测。任务模式会把结果写入 `agent/runs/<id>/gate-latest.json`（本地证据，不进 git）。
+门禁内置且不可跳过：`secret-scan`（密钥）、`scope-check`（越界/预算/依赖/高风险审批）、skip/零测试检测。任务模式会把结果写入 `agent/runs/<id>/gate-latest.json`，全量日志写入 `agent/runs/<id>/logs/`（本地证据，不进 git）。
 
 **语言无关**：项目本体可以是任意编程语言。`package.json` scripts 是门禁的通用适配层（npm run 只是跨平台 shell 别名，可调 pytest/cargo/go/mvn/dotnet 等任意 CLI），各语言接线示例见 `docs/09-多语言挂载指南.md`。
 
@@ -113,7 +122,7 @@ Task: P1-003
 2. 验收逐条证据（测试名 / 接口返回 / 截图）
 3. 门禁结果
 4. 未完成项与风险
-5. 门禁证据路径（`agent/runs/<id>/gate-latest.json`）与下一步建议
+5. 门禁证据路径（`agent/runs/<id>/gate-latest.json`）、全量日志目录与 token 估算（`usage.json`），以及下一步建议
 
 ## 9. UI 任务验收规范（2026-10-30 增补）
 

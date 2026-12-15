@@ -6,6 +6,8 @@ import { hasAnchor } from './anchors.mjs'
 
 export const STATUSES = ['backlog', 'ready', 'in_progress', 'verify', 'review', 'done', 'blocked']
 
+export const RISKS = ['low', 'normal', 'high']
+
 export const TRANSITIONS = {
   backlog: ['ready'],
   ready: ['in_progress', 'backlog', 'blocked'],
@@ -266,6 +268,17 @@ function validateTaskShape(task, file, root, errors, warnings) {
   }
   if (task.framework !== undefined && typeof task.framework !== 'boolean') {
     errors.push(`${file}: framework 必须是布尔值`)
+  }
+  if (task.risk !== undefined && !RISKS.includes(task.risk)) {
+    errors.push(`${file}: risk 必须是 ${RISKS.join(' / ')}`)
+  }
+  if (task.acceptanceChecks !== undefined) {
+    const checks = task.acceptanceChecks
+    if (!Array.isArray(checks) || checks.length !== (Array.isArray(task.acceptance) ? task.acceptance.length : 0)) {
+      errors.push(`${file}: acceptanceChecks 必须是数组且与 acceptance 等长`)
+    } else if (checks.some((item) => typeof item !== 'string' || !item.trim())) {
+      errors.push(`${file}: acceptanceChecks 必须是非空字符串数组`)
+    }
   }
   if (task.budgetOverride !== undefined) {
     const override = task.budgetOverride
